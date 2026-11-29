@@ -65,7 +65,7 @@ export default function ContactPage() {
           <Link href="/" className="font-extrabold text-xl text-[var(--primary)]">OrderFlow</Link>
           <div className="flex items-center gap-3 text-sm font-bold">
             <Link href="/about" className="text-[var(--muted)] hover:text-[var(--ink)]">عن المنصة</Link>
-            <Link href="/login" className="rounded-xl bg-[#0C5CA4] px-4 py-2 text-xs text-white">تسجيل الدخول</Link>
+            <Link href="/login" className="rounded-xl bg-[#0B57A4] px-4 py-2 text-xs text-white">تسجيل الدخول</Link>
           </div>
         </div>
       </header>
@@ -108,7 +108,7 @@ export default function ContactPage() {
 
               {error && <p className="text-xs font-bold text-[var(--danger)]">{error}</p>}
 
-              <button type="submit" disabled={submitting} className="w-full rounded-xl bg-[#0C5CA4] py-3 text-sm font-bold text-white disabled:opacity-60">
+              <button type="submit" disabled={submitting} className="w-full rounded-xl bg-[#0B57A4] py-3 text-sm font-bold text-white disabled:opacity-60">
                 {submitting ? 'جارٍ الإرسال...' : 'إرسال الرسالة'}
               </button>
             </form>

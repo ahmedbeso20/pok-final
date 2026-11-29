@@ -118,7 +118,7 @@ export default function CustomersPage() {
   }
 
   return (
-    <AppShell title="إدارة العملاء (CRM)" subtitle="قاعدة بيانات العملاء، الشرائح، ومؤشر مرتجعات الدفع عند الاستلام" user={boot?.me}>
+    <AppShell title="إدارة العملاء (CRM)" subtitle="قاعدة بيانات العملاء، الشرائح، ومؤشر مرتجعات الدفع عند الاستلام" pageIcon="customers" user={boot?.me} plan={boot?.plan} counts={boot?.counts}>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <div className="of-card p-4">
           <div className="text-xs text-[var(--muted)]">إجمالي العملاء</div>
@@ -146,7 +146,7 @@ export default function CustomersPage() {
           onChange={(e) => setQ(e.target.value)}
         />
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={openNew} className="rounded-xl bg-[#0C5CA4] px-4 py-2 text-xs font-bold text-white">
+          <button type="button" onClick={openNew} className="rounded-xl bg-[#0B57A4] px-4 py-2 text-xs font-bold text-white">
             + إضافة عميل
           </button>
           <a
@@ -165,7 +165,7 @@ export default function CustomersPage() {
             type="button"
             onClick={() => setSegment(s.key)}
             className={`rounded-xl px-3 py-1.5 text-xs font-bold ${
-              segment === s.key ? 'bg-[#0C5CA4] text-white' : 'border border-[var(--border)] bg-[var(--surface)]'
+              segment === s.key ? 'bg-[#0B57A4] text-white' : 'border border-[var(--border)] bg-[var(--surface)]'
             }`}
           >
             {s.label}
@@ -177,7 +177,7 @@ export default function CustomersPage() {
       {error && <p className="mb-4 rounded-xl bg-rose-50 dark:bg-rose-950/30 p-3 text-sm font-bold text-[var(--danger)]">{error}</p>}
 
       {showForm && (
-        <form onSubmit={submitForm} className="of-card p-5 mb-5 space-y-3 border-[#0C5CA4]/40">
+        <form onSubmit={submitForm} className="of-card p-5 mb-5 space-y-3 border-[#0B57A4]/40">
           <div className="flex items-center justify-between">
             <strong className="text-sm">{editingId ? 'تعديل بيانات العميل' : 'إضافة عميل جديد'}</strong>
             <button type="button" onClick={() => setShowForm(false)} className="text-xs font-bold">إغلاق ✕</button>
@@ -212,7 +212,7 @@ export default function CustomersPage() {
             <label className="text-xs font-bold block mb-1">ملاحظات</label>
             <input className="of-input" value={form.notes} onChange={(e) => setForm((p) => ({ ...p, notes: e.target.value }))} />
           </div>
-          <button type="submit" className="rounded-xl bg-[#0C5CA4] px-5 py-2 text-xs font-bold text-white">
+          <button type="submit" className="rounded-xl bg-[#0B57A4] px-5 py-2 text-xs font-bold text-white">
             {editingId ? 'حفظ التعديلات' : 'إضافة العميل'}
           </button>
         </form>

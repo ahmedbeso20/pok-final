@@ -4,7 +4,7 @@ const API_ORIGIN = (process.env.API_ORIGIN || 'http://127.0.0.1:3000').replace(/
 
 function notFoundResponse() {
   return new NextResponse(
-    `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>404 — الصفحة غير موجودة | OrderFlow</title></head><body style="font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;background:#f8fafc;color:#0f172a;text-align:center"><div><h1 style="font-size:56px;margin:0;color:#0C5CA4">404</h1><p style="font-size:18px;font-weight:700">الصفحة المطلوبة غير موجودة</p><a href="/" style="color:#0C5CA4;font-weight:700">العودة إلى الرئيسية</a></div></body></html>`,
+    `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>404 — الصفحة غير موجودة | OrderFlow</title></head><body style="font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;background:#f8fafc;color:#0f172a;text-align:center"><div><h1 style="font-size:56px;margin:0;color:#0B57A4">404</h1><p style="font-size:18px;font-weight:700">الصفحة المطلوبة غير موجودة</p><a href="/" style="color:#0B57A4;font-weight:700">العودة إلى الرئيسية</a></div></body></html>`,
     {
       status: 404,
       headers: {

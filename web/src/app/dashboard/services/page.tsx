@@ -80,7 +80,7 @@ export default function ServicesAndSupportPage() {
   }
 
   return (
-    <AppShell title="خدمات الخبراء والدعم الفني" subtitle="افتح تذكرة دعم أو اطلب خدمة خبراء وتابع الردود" user={boot?.me}>
+    <AppShell title="خدمات الخبراء والدعم الفني" subtitle="افتح تذكرة دعم أو اطلب خدمة خبراء وتابع الردود" pageIcon="services" user={boot?.me} plan={boot?.plan} counts={boot?.counts}>
       {notice && <p className="mb-4 text-sm font-bold text-emerald-700 dark:text-emerald-300">{notice}</p>}
       {error && <p className="mb-4 text-sm font-bold text-[var(--danger)]">{error}</p>}
 
@@ -90,7 +90,7 @@ export default function ServicesAndSupportPage() {
           <form onSubmit={submitTicket} className="space-y-3">
             <input className="of-input" placeholder="موضوع التذكرة" value={subject} onChange={(e) => setSubject(e.target.value)} required />
             <textarea rows={3} className="of-input" placeholder="اشرح المشكلة بالتفصيل..." value={message} onChange={(e) => setMessage(e.target.value)} required />
-            <button type="submit" className="rounded-xl bg-[#0C5CA4] px-5 py-2.5 text-xs font-bold text-white">إرسال التذكرة</button>
+            <button type="submit" className="rounded-xl bg-[#0B57A4] px-5 py-2.5 text-xs font-bold text-white">إرسال التذكرة</button>
           </form>
           <div className="space-y-2 pt-2">
             {tickets.map((t) => (
@@ -119,7 +119,7 @@ export default function ServicesAndSupportPage() {
               ))}
             </select>
             <textarea rows={3} className="of-input" placeholder="ملاحظات إضافية لفريق الخبراء..." value={serviceNotes} onChange={(e) => setServiceNotes(e.target.value)} />
-            <button type="submit" className="rounded-xl bg-[#0C5CA4] px-5 py-2.5 text-xs font-bold text-white">طلب الخدمة</button>
+            <button type="submit" className="rounded-xl bg-[#0B57A4] px-5 py-2.5 text-xs font-bold text-white">طلب الخدمة</button>
           </form>
           <div className="space-y-2 pt-2">
             {requests.map((r) => (

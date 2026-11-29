@@ -90,14 +90,14 @@ function ResetPasswordForm() {
           <button
             type="button"
             onClick={() => { setMode('token'); setError(''); }}
-            className={`rounded-xl py-2 text-xs font-bold ${mode === 'token' ? 'bg-[#0C5CA4] text-white' : 'border border-[var(--border)]'}`}
+            className={`rounded-xl py-2 text-xs font-bold ${mode === 'token' ? 'bg-[#0B57A4] text-white' : 'border border-[var(--border)]'}`}
           >
             رابط البريد (Token)
           </button>
           <button
             type="button"
             onClick={() => { setMode('otp'); setError(''); }}
-            className={`rounded-xl py-2 text-xs font-bold ${mode === 'otp' ? 'bg-[#0C5CA4] text-white' : 'border border-[var(--border)]'}`}
+            className={`rounded-xl py-2 text-xs font-bold ${mode === 'otp' ? 'bg-[#0B57A4] text-white' : 'border border-[var(--border)]'}`}
           >
             رسالة SMS (OTP)
           </button>
@@ -155,7 +155,7 @@ function ResetPasswordForm() {
           )}
 
           {error && <p className="text-xs font-bold text-[var(--danger)]">{error}</p>}
-          <button type="submit" disabled={loading} className="w-full rounded-xl bg-[#0C5CA4] py-3 text-sm font-bold text-white disabled:opacity-60">
+          <button type="submit" disabled={loading} className="w-full rounded-xl bg-[#0B57A4] py-3 text-sm font-bold text-white disabled:opacity-60">
             {loading ? 'جارٍ الحفظ...' : challengeToken ? 'تأكيد رمز 2FA والدخول' : 'حفظ كلمة المرور'}
           </button>
         </form>

@@ -71,27 +71,36 @@ export default function ModeratorPanelPage() {
     <AppShell
       title="لوحة مراجعة المشرف"
       subtitle="اعتماد حسابات التجار ومراجعة المنتجات والطلبات"
+      pageIcon="checkCircle"
       user={boot?.me}
-      nav={[{ href: '/moderator', label: 'قائمة المراجعة', icon: '✅' }]}
+      nav={[{ href: '/moderator', label: 'قائمة المراجعة', icon: 'checkCircle' }]}
     >
-      {notice && <p className="mb-4 text-sm font-bold text-emerald-700">{notice}</p>}
-      {error && <p className="mb-4 text-sm font-bold text-[var(--danger)]">{error}</p>}
+      {notice && (
+        <div className="mb-4 rounded-[14px] border border-[var(--success)]/25 bg-[var(--success-soft)] px-4 py-3 text-xs font-bold text-[var(--success)]">
+          {notice}
+        </div>
+      )}
+      {error && (
+        <div className="mb-4 rounded-[14px] border border-[var(--danger)]/25 bg-[var(--danger-soft)] px-4 py-3 text-xs font-bold text-[var(--danger)]">
+          {error}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <section className="of-card p-6 space-y-3">
-          <h2 className="font-extrabold text-base">حسابات العملاء بانتظار التفعيل ({clients.length})</h2>
+          <h2 className="font-display font-extrabold text-[17px]">حسابات العملاء بانتظار التفعيل ({clients.length})</h2>
           {clients.length === 0 ? (
             <p className="text-sm text-[var(--muted)]">لا توجد حسابات معلقة حاليًا.</p>
           ) : (
             clients.map((c) => (
-              <div key={c.id} className="rounded-xl border border-[var(--border)] p-4 flex items-center justify-between gap-3">
+              <div key={c.id} className="rounded-[14px] border border-[var(--border)] p-4 flex items-center justify-between gap-3">
                 <div>
-                  <div className="font-bold">{c.storeName}</div>
+                  <div className="font-bold text-[var(--ink)]">{c.storeName}</div>
                   <div className="text-xs text-[var(--muted)]">{c.email || c.phone} · {fmtDate(c.createdAt)}</div>
                 </div>
                 <div className="flex gap-2">
-                  <button type="button" onClick={() => void decideClient(c.id, true)} className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white">قبول</button>
-                  <button type="button" onClick={() => void decideClient(c.id, false)} className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-bold text-white">رفض</button>
+                  <button type="button" onClick={() => void decideClient(c.id, true)} className="of-btn of-btn-success of-btn-xs px-3">اعتماد</button>
+                  <button type="button" onClick={() => void decideClient(c.id, false)} className="of-btn of-btn-danger-soft of-btn-xs px-3">رفض</button>
                 </div>
               </div>
             ))
@@ -99,19 +108,19 @@ export default function ModeratorPanelPage() {
         </section>
 
         <section className="of-card p-6 space-y-3">
-          <h2 className="font-extrabold text-base">المنتجات والطلبات بانتظار المراجعة ({items.length})</h2>
+          <h2 className="font-display font-extrabold text-[17px]">المنتجات والطلبات بانتظار المراجعة ({items.length})</h2>
           {items.length === 0 ? (
             <p className="text-sm text-[var(--muted)]">لا توجد منتجات أو طلبات معلقة حاليًا.</p>
           ) : (
             items.map((item) => (
-              <div key={`${item.type}-${item.id}`} className="rounded-xl border border-[var(--border)] p-4 flex items-center justify-between gap-3">
+              <div key={`${item.type}-${item.id}`} className="rounded-[14px] border border-[var(--border)] p-4 flex items-center justify-between gap-3">
                 <div>
-                  <div className="font-bold">{item.type === 'product' ? `منتج: ${item.name}` : `طلب #${item.id}: ${item.customer}`}</div>
+                  <div className="font-bold text-[var(--ink)]">{item.type === 'product' ? `منتج: ${item.name}` : `طلب #${item.id}: ${item.customer}`}</div>
                   <div className="text-xs text-[var(--muted)]">{item.approvalStatus}</div>
                 </div>
                 <div className="flex gap-2">
-                  <button type="button" onClick={() => void decideItem(item.type, item.id, true)} className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white">اعتماد</button>
-                  <button type="button" onClick={() => void decideItem(item.type, item.id, false)} className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-bold text-white">رفض</button>
+                  <button type="button" onClick={() => void decideItem(item.type, item.id, true)} className="of-btn of-btn-success of-btn-xs px-3">اعتماد</button>
+                  <button type="button" onClick={() => void decideItem(item.type, item.id, false)} className="of-btn of-btn-danger-soft of-btn-xs px-3">رفض</button>
                 </div>
               </div>
             ))

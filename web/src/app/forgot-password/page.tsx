@@ -76,14 +76,14 @@ export default function ForgotPasswordPage() {
             <button
               type="button"
               onClick={() => setViaSms(false)}
-              className={`rounded-xl py-2 text-xs font-bold ${!viaSms ? 'bg-[#0C5CA4] text-white' : 'border border-[var(--border)]'}`}
+              className={`rounded-xl py-2 text-xs font-bold ${!viaSms ? 'bg-[#0B57A4] text-white' : 'border border-[var(--border)]'}`}
             >
               عبر البريد الإلكتروني
             </button>
             <button
               type="button"
               onClick={() => setViaSms(true)}
-              className={`rounded-xl py-2 text-xs font-bold ${viaSms ? 'bg-[#0C5CA4] text-white' : 'border border-[var(--border)]'}`}
+              className={`rounded-xl py-2 text-xs font-bold ${viaSms ? 'bg-[#0B57A4] text-white' : 'border border-[var(--border)]'}`}
             >
               عبر رسالة SMS OTP
             </button>
@@ -117,7 +117,7 @@ export default function ForgotPasswordPage() {
           )}
           {error && <p className="text-xs font-bold text-[var(--danger)]">{error}</p>}
 
-          <button type="submit" disabled={loading} className="w-full rounded-xl bg-[#0C5CA4] py-3 text-sm font-bold text-white disabled:opacity-60">
+          <button type="submit" disabled={loading} className="w-full rounded-xl bg-[#0B57A4] py-3 text-sm font-bold text-white disabled:opacity-60">
             {loading ? 'جارٍ الإرسال...' : viaSms ? 'إرسال رمز SMS OTP' : 'إرسال رابط الاستعادة'}
           </button>
         </form>

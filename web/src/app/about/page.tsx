@@ -14,7 +14,7 @@ export default function AboutPage() {
           <Link href="/" className="font-extrabold text-xl text-[var(--primary)]">OrderFlow</Link>
           <div className="flex items-center gap-3 text-sm font-bold">
             <Link href="/contact" className="text-[var(--muted)] hover:text-[var(--ink)]">تواصل معنا</Link>
-            <Link href="/register" className="rounded-xl bg-[#0C5CA4] px-4 py-2 text-xs text-white">ابدأ مجانًا</Link>
+            <Link href="/register" className="rounded-xl bg-[#0B57A4] px-4 py-2 text-xs text-white">ابدأ مجانًا</Link>
           </div>
         </div>
       </header>
@@ -42,7 +42,7 @@ export default function AboutPage() {
           </div>
 
           <div className="flex flex-wrap gap-3 pt-2">
-            <Link href="/register" className="rounded-xl bg-[#0C5CA4] px-5 py-2.5 text-xs font-bold text-white">
+            <Link href="/register" className="rounded-xl bg-[#0B57A4] px-5 py-2.5 text-xs font-bold text-white">
               أنشئ حساب متجرك مجانًا
             </Link>
             <Link href="/contact" className="rounded-xl border border-[var(--border)] px-5 py-2.5 text-xs font-bold">

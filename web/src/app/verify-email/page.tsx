@@ -43,7 +43,7 @@ function VerifyEmailContent() {
         <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/40 p-4 text-sm font-bold text-emerald-800 dark:text-emerald-200 space-y-3">
           <p>{message}</p>
           <div className="flex justify-center gap-3">
-            <Link href="/dashboard" className="rounded-xl bg-[#0C5CA4] px-4 py-2 text-xs font-bold text-white">لوحة التحكم</Link>
+            <Link href="/dashboard" className="rounded-xl bg-[#0B57A4] px-4 py-2 text-xs font-bold text-white">لوحة التحكم</Link>
             <Link href="/login" className="rounded-xl border border-[var(--border)] px-4 py-2 text-xs font-bold">تسجيل الدخول</Link>
           </div>
         </div>
@@ -59,7 +59,7 @@ function VerifyEmailContent() {
             <input className="of-input" dir="ltr" value={token} onChange={(e) => setToken(e.target.value)} required />
           </div>
           {status === 'error' && <p className="text-xs font-bold text-[var(--danger)]">{message}</p>}
-          <button type="submit" className="w-full rounded-xl bg-[#0C5CA4] py-3 text-sm font-bold text-white">
+          <button type="submit" className="w-full rounded-xl bg-[#0B57A4] py-3 text-sm font-bold text-white">
             تأكيد البريد الإلكتروني
           </button>
         </form>

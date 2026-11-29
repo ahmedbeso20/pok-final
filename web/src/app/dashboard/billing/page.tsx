@@ -186,7 +186,7 @@ export default function BillingPage() {
   const gatewayTitle = billing?.gateway?.providerName || billing?.gateway?.label || billing?.gateway?.provider || '';
 
   return (
-    <AppShell title="الباقات والاشتراكات" subtitle="ترقية الباقة، تطبيق الكوبونات، وسجل الإيصالات الضريبية" user={boot?.me}>
+    <AppShell title="الباقات والاشتراكات" subtitle="ترقية الباقة، تطبيق الكوبونات، وسجل الإيصالات الضريبية" pageIcon="billing" user={boot?.me} plan={boot?.plan} counts={boot?.counts}>
       {pollingRef && (
         <div className="mb-4 rounded-xl bg-amber-50 dark:bg-amber-950/30 p-3 text-xs font-bold text-amber-800 dark:text-amber-200">
           جارٍ تأكيد حالة الدفع للمرجع <span className="font-mono-num" dir="ltr">{pollingRef}</span>...
@@ -274,7 +274,7 @@ export default function BillingPage() {
               <button
                 type="button"
                 onClick={() => void subscribe(p.id)}
-                className="w-full rounded-xl bg-[#0C5CA4] py-2.5 text-xs font-bold text-white"
+                className="w-full rounded-xl bg-[#0B57A4] py-2.5 text-xs font-bold text-white"
               >
                 اختيار {p.name}
               </button>

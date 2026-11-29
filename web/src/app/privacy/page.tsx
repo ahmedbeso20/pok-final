@@ -15,7 +15,7 @@ export default function PrivacyPage() {
           <div className="flex items-center gap-3 text-sm font-bold">
             <Link href="/terms" className="text-[var(--muted)] hover:text-[var(--ink)]">الشروط</Link>
             <Link href="/refund" className="text-[var(--muted)] hover:text-[var(--ink)]">الاسترداد</Link>
-            <Link href="/login" className="rounded-xl bg-[#0C5CA4] px-4 py-2 text-xs text-white">تسجيل الدخول</Link>
+            <Link href="/login" className="rounded-xl bg-[#0B57A4] px-4 py-2 text-xs text-white">تسجيل الدخول</Link>
           </div>
         </div>
       </header>

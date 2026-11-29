@@ -6,12 +6,33 @@ import { useRouter } from 'next/navigation';
 import { api, ApiError } from '@/lib/api';
 import { useTheme } from '@/components/ThemeProvider';
 import { TurnstileWidget } from '@/components/TurnstileWidget';
+import { Icon, MarketChip, OrderFlowLogo, type IconName } from '@/components/Icons';
 
-const FEATURES = [
-  { icon: '📦', title: 'مخزون موحّد لحظي', desc: 'مزامنة تلقائية للكميات والأسعار عبر أمازون مصر ونون وجوميا وترينديول وكنز بدون بيع على المكشوف.' },
-  { icon: '💰', title: 'تحصيلات COD والأرباح', desc: 'حاسبة أرباح مصرية دقيقة بعمولات المنصات والشحن والمرتجعات مع تسوية بوسطة وأرامكس ومايلرز.' },
-  { icon: '✨', title: 'استوديو ذكاء اصطناعي', desc: 'توليد وصف A+ وSEO، رادار تسعير، مستشار نمو، ورسائل واتساب ذكية للعملاء.' },
-  { icon: '🛡️', title: 'حماية وأمان متكامل', desc: 'جلسات مشفّرة عبر HttpOnly Cookies ومصادقة ثنائية 2FA وصلاحيات دقيقة للمالك والمشرفين.' }
+const FEATURES: Array<{ icon: IconName; title: string; desc: string; tone: string }> = [
+  {
+    icon: 'products',
+    title: 'مخزون موحّد لحظي',
+    desc: 'مزامنة تلقائية للكميات والأسعار عبر أمازون مصر ونون وجوميا وترينديول وكنز بدون بيع على المكشوف.',
+    tone: 'bg-[var(--primary-soft)] text-[var(--primary)]'
+  },
+  {
+    icon: 'cod',
+    title: 'تحصيلات COD والأرباح الحقيقية',
+    desc: 'حاسبة أرباح مصرية دقيقة بعمولات المنصات وضريبة ١٤٪ والشحن والمرتجعات مع دفتر تسوية بوسطة وأرامكس ومايلرز.',
+    tone: 'bg-[var(--success-soft)] text-[var(--success)]'
+  },
+  {
+    icon: 'sparkles',
+    title: 'استوديو ذكاء اصطناعي للتجار',
+    desc: 'توليد وصف A+ وSEO، رادار تسعير للمنافسين، مستشار نمو، ورسائل واتساب ذكية لتقليل مرتجعات RTO.',
+    tone: 'bg-[var(--warn-soft)] text-[var(--warn)]'
+  },
+  {
+    icon: 'shield',
+    title: 'حماية بنكية وصلاحيات دقيقة',
+    desc: 'تشفير AES-256-GCM للمفاتيح، جلسات HttpOnly آمنة، مصادقة ثنائية 2FA، وسجل تدقيق كامل.',
+    tone: 'bg-[var(--primary-soft)] text-[var(--primary)]'
+  }
 ];
 
 interface AuthConfig {
@@ -42,7 +63,8 @@ export default function LandingPage() {
   const [consultRef, setConsultRef] = useState('');
 
   useEffect(() => {
-    api.get<AuthConfig>('/api/auth/config')
+    api
+      .get<AuthConfig>('/api/auth/config')
       .then((cfg) => {
         if (cfg.turnstileEnabled && cfg.turnstileSiteKey) {
           setTurnstileSiteKey(cfg.turnstileSiteKey);
@@ -99,170 +121,261 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--ink)] flex flex-col">
-      <header className="border-b border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur sticky top-0 z-20">
-        <div className="max-w-7xl mx-auto px-4 lg:px-8 h-16 flex items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-2.5 font-extrabold text-xl text-[var(--primary)]">
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#0C5CA4] text-white text-sm">OF</span>
-            <span>OrderFlow</span>
+      {/* Glass Sticky Header */}
+      <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--surface-glass)] backdrop-blur-md">
+        <div className="max-w-[1160px] mx-auto px-4 lg:px-8 h-[68px] flex items-center justify-between gap-4">
+          <Link href="/" className="focus:outline-none">
+            <OrderFlowLogo size="md" />
           </Link>
+
+          <nav className="hidden md:flex items-center gap-6 text-[13.5px] font-bold text-[var(--ink-secondary)]">
+            <a href="#features" className="hover:text-[var(--primary)] transition-colors">المزايا</a>
+            <Link href="/design-system" className="hover:text-[var(--primary)] transition-colors">نظام التصميم</Link>
+            <Link href="/about" className="hover:text-[var(--primary)] transition-colors">عن المنصة</Link>
+            <Link href="/contact" className="hover:text-[var(--primary)] transition-colors">تواصل معنا</Link>
+          </nav>
+
           <div className="flex items-center gap-2">
-            <Link href="/about" className="hidden sm:inline-block px-3 py-2 text-xs font-bold text-[var(--muted)] hover:text-[var(--ink)]">
-              عن المنصة
-            </Link>
-            <Link href="/contact" className="hidden sm:inline-block px-3 py-2 text-xs font-bold text-[var(--muted)] hover:text-[var(--ink)]">
-              تواصل معنا
-            </Link>
             <button
               type="button"
               onClick={toggle}
-              className="rounded-xl border border-[var(--border)] px-3 py-2 text-xs font-bold"
+              className="inline-flex h-10 items-center gap-1.5 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-bold text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--primary)] cursor-pointer"
+              aria-label="تبديل المظهر"
             >
-              {theme === 'dark' ? '☀️ نهاري' : '🌙 ليلي'}
+              <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={15} />
+              <span className="hidden sm:inline">{theme === 'dark' ? 'نهاري' : 'ليلي'}</span>
             </button>
-            <Link href="/login" className="rounded-xl border border-[var(--border)] px-4 py-2 text-sm font-bold">
+            <Link href="/login" className="of-btn of-btn-secondary of-btn-sm">
               تسجيل الدخول
             </Link>
-            <Link href="/register" className="rounded-xl bg-[#0C5CA4] px-4 py-2 text-sm font-bold text-white">
+            <Link href="/register" className="of-btn of-btn-accent of-btn-sm">
               ابدأ مجانًا
             </Link>
           </div>
         </div>
       </header>
 
-      <main className="flex-1 max-w-7xl mx-auto px-4 lg:px-8 py-16 lg:py-24 w-full">
-        <section className="max-w-3xl space-y-6">
-          <p className="text-sm font-bold text-[var(--primary)]">منصة التجارة متعددة القنوات في مصر · بالجنيه المصري</p>
-          <h1 className="text-4xl lg:text-6xl font-extrabold leading-tight">
-            أدِر كل متاجرك من شاشة واحدة و زوّد صافي أرباحك
-          </h1>
-          <p className="text-lg text-[var(--muted)] leading-relaxed">
-            مخزون موحّد، إصدار بوالص شحن، مطابقة تحصيلات الدفع عند الاستلام (COD)، فواتير بـ QR، واستوديو ذكاء اصطناعي — بتجربة ويب سريعة وتثبيت PWA.
-          </p>
-          {turnstileSiteKey && (
-            <div className="max-w-sm">
-              <TurnstileWidget siteKey={turnstileSiteKey} onToken={setDemoCaptchaToken} />
-            </div>
-          )}
-          {error && <p className="text-sm font-bold text-[var(--danger)]">{error}</p>}
-          <div className="flex flex-wrap gap-3 pt-2">
-            <button
-              type="button"
-              onClick={startDemo}
-              disabled={loadingDemo}
-              className="rounded-xl bg-[#0C5CA4] hover:bg-[#094a85] px-6 py-3.5 text-sm font-bold text-white transition-colors disabled:opacity-60"
-            >
-              {loadingDemo ? 'جارٍ تجهيز المتجر التجريبي...' : 'جرّب لوحة التحكم فورًا (حساب تجريبي)'}
-            </button>
-            <Link
-              href="/register"
-              className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-6 py-3.5 text-sm font-bold"
-            >
-              إنشاء حساب تاجر جديد
-            </Link>
-            <button
-              type="button"
-              onClick={() => { setConsultOpen(true); setConsultRef(''); setConsultError(''); }}
-              className="rounded-xl border border-[#0C5CA4]/40 bg-[#0C5CA4]/5 px-6 py-3.5 text-sm font-bold text-[var(--primary)]"
-            >
-              حجز استشارة نمو مجانية
-            </button>
-          </div>
-        </section>
+      {/* Editorial FinTech Hero */}
+      <section className="of-hero-canvas border-b border-[var(--border)]">
+        <div className="max-w-[1160px] mx-auto px-4 lg:px-8 py-14 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+          <div className="lg:col-span-7 space-y-6">
+            <p className="text-xs font-extrabold tracking-wide text-[var(--primary)]">
+              منصة التجارة متعددة القنوات في مصر · بالجنيه المصري
+            </p>
 
-        <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 mt-16">
-          {FEATURES.map((f) => (
-            <article key={f.title} className="of-card p-6 space-y-3">
-              <div className="text-2xl" aria-hidden="true">{f.icon}</div>
-              <h2 className="text-lg font-extrabold">{f.title}</h2>
-              <p className="text-sm text-[var(--muted)] leading-relaxed">{f.desc}</p>
-            </article>
-          ))}
-        </section>
-      </main>
+            <h1 className="font-display text-[36px] sm:text-[44px] lg:text-[48px] font-black leading-[1.22] tracking-[-0.02em] text-[var(--ink)]">
+              أدِر كل متاجرك من شاشة واحدة{' '}
+              <span className="of-heading-gradient">وزوّد صافي أرباحك</span>
+            </h1>
 
-      <footer className="border-t border-[var(--border)] bg-[var(--surface)] py-8">
-        <div className="max-w-7xl mx-auto px-4 lg:px-8 flex flex-wrap items-center justify-between gap-4 text-xs text-[var(--muted)]">
-          <div>© {new Date().getFullYear()} OrderFlow — منصة التجارة متعددة القنوات في مصر</div>
-          <nav className="flex flex-wrap gap-4 font-bold">
-            <Link href="/about" className="hover:text-[var(--ink)]">عن المنصة</Link>
-            <Link href="/contact" className="hover:text-[var(--ink)]">تواصل معنا</Link>
-            <Link href="/terms" className="hover:text-[var(--ink)]">شروط الاستخدام</Link>
-            <Link href="/privacy" className="hover:text-[var(--ink)]">سياسة الخصوصية</Link>
-            <Link href="/refund" className="hover:text-[var(--ink)]">سياسة الاسترداد</Link>
-          </nav>
-        </div>
-      </footer>
+            <p className="text-[16px] text-[var(--ink-secondary)] leading-[1.75] max-w-[54ch]">
+              مخزون موحّد لحظي، إصدار بوالص شحن AWB، مطابقة تحصيلات الدفع عند الاستلام (COD)، فواتير ضريبية بـ QR، واستوديو ذكاء اصطناعي — بتجربة مالية فائقة السرعة.
+            </p>
 
-      {consultOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-label="حجز استشارة نمو مجانية">
-          <div className="of-card w-full max-w-lg p-6 space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-extrabold">حجز استشارة نمو مجانية</h2>
-              <button type="button" onClick={() => setConsultOpen(false)} className="rounded-lg border border-[var(--border)] px-2.5 py-1 text-xs font-bold">
-                إغلاق
+            {turnstileSiteKey && (
+              <div className="max-w-sm">
+                <TurnstileWidget siteKey={turnstileSiteKey} onToken={setDemoCaptchaToken} />
+              </div>
+            )}
+            {error && (
+              <div className="rounded-[12px] bg-[var(--danger-soft)] px-4 py-2.5 text-xs font-bold text-[var(--danger)]">
+                {error}
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <button
+                type="button"
+                onClick={startDemo}
+                disabled={loadingDemo}
+                className="of-btn of-btn-accent min-h-[48px] px-6 text-[14.5px]"
+              >
+                <Icon name="dashboard" size={17} />
+                <span>{loadingDemo ? 'جارٍ تجهيز المتجر التجريبي...' : 'جرّب لوحة التحكم فورًا'}</span>
+              </button>
+              <Link href="/register" className="of-btn of-btn-secondary min-h-[48px] px-6 text-[14.5px]">
+                إنشاء حساب تاجر جديد
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  setConsultOpen(true);
+                  setConsultRef('');
+                  setConsultError('');
+                }}
+                className="of-btn of-btn-secondary min-h-[48px] px-5 text-[13.5px]"
+              >
+                احجز استشارة مجانية
               </button>
             </div>
 
+            {/* Connected Marketplaces Strip */}
+            <div className="pt-5 border-t border-[var(--border)] flex flex-wrap items-center gap-4">
+              <span className="text-xs font-bold text-[var(--muted)]">ربط مباشر مع:</span>
+              <div className="flex flex-wrap items-center gap-3">
+                {(['a', 'n', 'j', 't', 'k'] as const).map((mk) => (
+                  <MarketChip key={mk} market={mk} size="sm" showName />
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Live Editorial Telemetry Preview Card */}
+          <div className="lg:col-span-5">
+            <div className="of-card p-6 space-y-5 shadow-[var(--sh-lg)]">
+              <div className="flex items-center justify-between border-b border-[var(--border)] pb-4">
+                <div>
+                  <div className="text-xs font-bold text-[var(--muted)]">ملخص الأداء الشهري الموحّد</div>
+                  <div className="num-display text-[28px] font-black text-[var(--ink)] mt-0.5">
+                    ٤٨٢٬٣٥٠ ج.م
+                  </div>
+                </div>
+                <span className="of-badge of-badge-ok">+١٢٪ نمو</span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-[14px] bg-[var(--bg)] border border-[var(--border)] p-3.5">
+                  <div className="text-[11.5px] font-bold text-[var(--muted)]">صافي الربح الحقيقي</div>
+                  <div className="num-display text-[19px] font-black text-[var(--success)] mt-1">
+                    ١٢٧٬٦٤٠ ج.م
+                  </div>
+                  <div className="text-[11px] text-[var(--muted)] mt-0.5">هامش ٢٦٪ بعد ١٤٪ ق.م</div>
+                </div>
+                <div className="rounded-[14px] bg-[var(--bg)] border border-[var(--border)] p-3.5">
+                  <div className="text-[11.5px] font-bold text-[var(--muted)]">تحصيلات COD جاهزة</div>
+                  <div className="num-display text-[19px] font-black text-[var(--primary)] mt-1">
+                    ٨٧٬٩٤٠ ج.م
+                  </div>
+                  <div className="text-[11px] text-[var(--muted)] mt-0.5">بوسطة · أرامكس · مايلرز</div>
+                </div>
+              </div>
+
+              <div className="space-y-2.5">
+                {[
+                  { mk: 'a', label: 'أمازون مصر', val: '٢٥٠٬٨٢٢ ج.م', pct: 82, color: '#232F3E' },
+                  { mk: 'n', label: 'نون مصر', val: '١٤٩٬٥٢٨ ج.م', pct: 54, color: '#F5C400' },
+                  { mk: 'j', label: 'جوميا مصر', val: '٨٢٬٠٠٠ ج.م', pct: 32, color: '#F68B1E' }
+                ].map((row) => (
+                  <div key={row.mk} className="space-y-1">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="flex items-center gap-2 font-bold text-[var(--ink)]">
+                        <MarketChip market={row.mk} size="sm" />
+                        <span>{row.label}</span>
+                      </span>
+                      <span className="num-display font-bold text-[var(--ink-secondary)]">{row.val}</span>
+                    </div>
+                    <div className="h-2 rounded-full bg-[var(--surface-alt)] overflow-hidden">
+                      <div className="h-full rounded-full" style={{ width: `${row.pct}%`, backgroundColor: row.color }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Features Grid */}
+      <main id="features" className="flex-1 max-w-[1160px] mx-auto px-4 lg:px-8 py-14 w-full">
+        <div className="max-w-xl mb-8 space-y-2">
+          <h2 className="font-display text-[28px] font-extrabold text-[var(--ink)]">
+            كل أدوات التشغيل المالي واللوجستي في مكان واحد
+          </h2>
+          <p className="text-sm text-[var(--muted)]">
+            صُممت المنصة خصيصًا لطبيعة التجارة الإلكترونية في مصر بعمولات الأسواق وتحصيلات الشحن والمرتجعات.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          {FEATURES.map((f) => (
+            <article key={f.title} className="of-card of-card-hover p-6 space-y-3.5">
+              <span className={`inline-flex h-11 w-11 items-center justify-center rounded-[13px] ${f.tone}`}>
+                <Icon name={f.icon} size={21} />
+              </span>
+              <h3 className="font-display font-extrabold text-[16.5px] text-[var(--ink)]">{f.title}</h3>
+              <p className="text-[13.5px] text-[var(--muted)] leading-relaxed">{f.desc}</p>
+            </article>
+          ))}
+        </div>
+      </main>
+
+      {/* Consultation Modal */}
+      {consultOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#06111F]/55 backdrop-blur-[2px] p-4" role="dialog" aria-modal="true">
+          <div className="of-card w-full max-w-lg p-6 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[var(--border)]">
+              <h3 className="font-display font-extrabold text-base">احجز استشارة ربط وتوسّع مجانية</h3>
+              <button type="button" onClick={() => setConsultOpen(false)} className="of-btn of-btn-secondary of-btn-xs">
+                <Icon name="x" size={14} />
+              </button>
+            </div>
             {consultRef ? (
-              <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/40 p-5 space-y-2 text-emerald-800 dark:text-emerald-200">
-                <div className="font-extrabold">تم تسجيل طلب الاستشارة بنجاح ✓</div>
-                <p className="text-sm">الرقم المرجعي: <strong className="font-mono-num">{consultRef}</strong>. سيتواصل معك خبير التجارة الإلكترونية خلال ٢٤ ساعة.</p>
-                <button type="button" onClick={() => setConsultOpen(false)} className="rounded-lg bg-emerald-700 px-4 py-1.5 text-xs font-bold text-white">
-                  حسنًا
-                </button>
+              <div className="rounded-[14px] bg-[var(--success-soft)] p-5 text-center space-y-2">
+                <p className="font-display font-extrabold text-[var(--success)]">تم تسجيل طلب الاستشارة بنجاح ✓</p>
+                <p className="text-xs text-[var(--ink-secondary)]">
+                  الرقم المرجعي: <strong className="font-mono-num" dir="ltr">{consultRef}</strong>
+                </p>
               </div>
             ) : (
               <form onSubmit={submitConsultation} className="space-y-3">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-xs font-bold block mb-1">الاسم الكامل</label>
-                    <input className="of-input" value={consultForm.name} onChange={(e) => setConsultForm((p) => ({ ...p, name: e.target.value }))} required />
-                  </div>
-                  <div>
-                    <label className="text-xs font-bold block mb-1">رقم الموبايل المصري</label>
-                    <input className="of-input" dir="ltr" placeholder="010xxxxxxxx" value={consultForm.phone} onChange={(e) => setConsultForm((p) => ({ ...p, phone: e.target.value }))} required />
-                  </div>
+                  <input
+                    className="of-input"
+                    placeholder="الاسم الكامل"
+                    value={consultForm.name}
+                    onChange={(e) => setConsultForm((s) => ({ ...s, name: e.target.value }))}
+                    required
+                  />
+                  <input
+                    className="of-input font-mono-num"
+                    dir="ltr"
+                    placeholder="010xxxxxxxx"
+                    value={consultForm.phone}
+                    onChange={(e) => setConsultForm((s) => ({ ...s, phone: e.target.value }))}
+                    required
+                  />
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-xs font-bold block mb-1">اسم المتجر</label>
-                    <input className="of-input" value={consultForm.storeName} onChange={(e) => setConsultForm((p) => ({ ...p, storeName: e.target.value }))} />
-                  </div>
-                  <div>
-                    <label className="text-xs font-bold block mb-1">حجم الطلبات الشهري</label>
-                    <select className="of-input" value={consultForm.monthlyOrders} onChange={(e) => setConsultForm((p) => ({ ...p, monthlyOrders: e.target.value }))}>
-                      <option value="أقل من ١٠٠ طلب">أقل من ١٠٠ طلب</option>
-                      <option value="١٠٠ - ٥٠٠ طلب">١٠٠ - ٥٠٠ طلب</option>
-                      <option value="٥٠٠ - ٢٬٠٠٠ طلب">٥٠٠ - ٢٬٠٠٠ طلب</option>
-                      <option value="أكثر من ٢٬٠٠٠ طلب">أكثر من ٢٬٠٠٠ طلب</option>
-                    </select>
-                  </div>
-                </div>
-                <div>
-                  <label className="text-xs font-bold block mb-1">المنصات المستهدفة</label>
-                  <input className="of-input" value={consultForm.platforms} onChange={(e) => setConsultForm((p) => ({ ...p, platforms: e.target.value }))} />
-                </div>
-                <div>
-                  <label className="text-xs font-bold block mb-1">ملاحظات إضافية</label>
-                  <textarea className="of-input min-h-[80px]" value={consultForm.notes} onChange={(e) => setConsultForm((p) => ({ ...p, notes: e.target.value }))} placeholder="اذكر التحدي الأساسي لديك في المخزون أو الشحن..." />
-                </div>
-
-                <TurnstileWidget siteKey={turnstileSiteKey} onToken={setConsultToken} />
+                <input
+                  className="of-input"
+                  placeholder="اسم المتجر"
+                  value={consultForm.storeName}
+                  onChange={(e) => setConsultForm((s) => ({ ...s, storeName: e.target.value }))}
+                  required
+                />
+                <textarea
+                  rows={3}
+                  className="of-input"
+                  placeholder="أخبرنا عن متاجرك وأهداف الربط..."
+                  value={consultForm.notes}
+                  onChange={(e) => setConsultForm((s) => ({ ...s, notes: e.target.value }))}
+                />
+                {turnstileSiteKey && <TurnstileWidget siteKey={turnstileSiteKey} onToken={setConsultToken} />}
                 {consultError && <p className="text-xs font-bold text-[var(--danger)]">{consultError}</p>}
-
-                <div className="flex justify-end gap-2 pt-1">
-                  <button type="button" onClick={() => setConsultOpen(false)} className="rounded-xl border border-[var(--border)] px-4 py-2 text-xs font-bold">
-                    إلغاء
-                  </button>
-                  <button type="submit" disabled={consultSubmitting} className="rounded-xl bg-[#0C5CA4] px-5 py-2 text-xs font-bold text-white disabled:opacity-60">
-                    {consultSubmitting ? 'جارٍ الإرسال...' : 'تأكيد الحجز'}
-                  </button>
-                </div>
+                <button type="submit" disabled={consultSubmitting} className="of-btn of-btn-accent w-full">
+                  {consultSubmitting ? 'جارٍ الإرسال...' : 'تأكيد حجز الاستشارة'}
+                </button>
               </form>
             )}
           </div>
         </div>
       )}
+
+      {/* Footer */}
+      <footer className="border-t border-[var(--border)] bg-[var(--surface)] py-6">
+        <div className="max-w-[1160px] mx-auto px-4 lg:px-8 flex flex-wrap items-center justify-between gap-4 text-xs text-[var(--muted)]">
+          <div className="flex items-center gap-3">
+            <OrderFlowLogo size="sm" />
+            <span>© {new Date().getFullYear()} OrderFlow · جميع الحقوق محفوظة</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-4 font-bold">
+            <Link href="/about" className="hover:text-[var(--primary)]">عن المنصة</Link>
+            <Link href="/terms" className="hover:text-[var(--primary)]">الشروط والأحكام</Link>
+            <Link href="/privacy" className="hover:text-[var(--primary)]">الخصوصية</Link>
+            <Link href="/refund" className="hover:text-[var(--primary)]">الاسترداد</Link>
+            <Link href="/contact" className="hover:text-[var(--primary)]">تواصل معنا</Link>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

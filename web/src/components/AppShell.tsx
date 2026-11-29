@@ -11,49 +11,118 @@ import {
   subscribeImpersonation
 } from '@/lib/api';
 import { useTheme } from '@/components/ThemeProvider';
-import { fmtDate } from '@/lib/format';
+import { Icon, OrderFlowLogo, type IconName } from '@/components/Icons';
+import { fmtDate, fmtNum } from '@/lib/format';
 import type { NotificationItem, UserProfile } from '@/lib/types';
 
 export interface NavItem {
-  href: string;
+  href?: string;
+  key?: string;
   label: string;
-  icon: string;
+  icon: IconName | string;
+  badge?: number | string;
+  badgeTone?: 'neutral' | 'primary' | 'warn';
+  active?: boolean;
+  onClick?: () => void;
 }
 
-export const MERCHANT_NAV: NavItem[] = [
-  { href: '/dashboard', label: 'نظرة عامة', icon: '📊' },
-  { href: '/dashboard/products', label: 'المنتجات والمخزون', icon: '📦' },
-  { href: '/dashboard/orders', label: 'الطلبات والفواتير', icon: '🧾' },
-  { href: '/dashboard/returns', label: 'المرتجعات وRTO', icon: '↩️' },
-  { href: '/dashboard/cod', label: 'التحصيلات والربح', icon: '💰' },
-  { href: '/dashboard/customers', label: 'العملاء', icon: '👥' },
-  { href: '/dashboard/integrations', label: 'الربط والمنصات', icon: '🔌' },
-  { href: '/dashboard/ai', label: 'استوديو الذكاء', icon: '✨' },
-  { href: '/dashboard/billing', label: 'الباقات والفواتير', icon: '💳' },
-  { href: '/dashboard/services', label: 'الخبراء والدعم', icon: '🛟' },
-  { href: '/dashboard/settings', label: 'الإعدادات والأمان', icon: '⚙️' }
+export interface NavGroup {
+  label: string;
+  items: NavItem[];
+}
+
+export const MERCHANT_NAV_GROUPS: NavGroup[] = [
+  {
+    label: 'العمليات اليومية',
+    items: [
+      { href: '/dashboard', label: 'لوحة التحكم', icon: 'dashboard' },
+      { href: '/dashboard/products', label: 'المنتجات والمخزون', icon: 'products' },
+      { href: '/dashboard/orders', label: 'الطلبات والفواتير', icon: 'orders' },
+      { href: '/dashboard/returns', label: 'المرتجعات', icon: 'returns' },
+      { href: '/dashboard/customers', label: 'العملاء', icon: 'customers' }
+    ]
+  },
+  {
+    label: 'المالية والمدفوعات',
+    items: [
+      { href: '/dashboard/cod', label: 'تحصيلات الشحن COD', icon: 'cod' },
+      { href: '/dashboard/billing', label: 'شباك الدفع والاشتراك', icon: 'billing', badge: 'ترقية', badgeTone: 'neutral' }
+    ]
+  },
+  {
+    label: 'الأدوات والإعدادات',
+    items: [
+      { href: '/dashboard/ai', label: 'استوديو الذكاء الاصطناعي', icon: 'ai' },
+      { href: '/dashboard/services', label: 'خدمات الخبراء والنمو', icon: 'services' },
+      { href: '/dashboard/integrations', label: 'التكاملات والربط', icon: 'integrations' },
+      { href: '/dashboard/settings', label: 'الإعدادات والأمان', icon: 'settings' }
+    ]
+  }
 ];
+
+export const MERCHANT_NAV: NavItem[] = MERCHANT_NAV_GROUPS.flatMap((g) => g.items);
+
+interface PlanUsage {
+  id?: string;
+  name?: string;
+  limit?: number | null;
+  used?: number;
+}
+
+interface SidebarCounts {
+  lowStock?: number;
+  pendingOrders?: number;
+  unreadNotifications?: number;
+  products?: number;
+}
 
 interface AppShellProps {
   title: string;
   subtitle?: string;
+  pageIcon?: IconName;
+  headerActions?: React.ReactNode;
   user?: UserProfile | null;
+  plan?: PlanUsage | null;
+  counts?: SidebarCounts | null;
   nav?: NavItem[];
+  navGroups?: NavGroup[];
   children: React.ReactNode;
 }
 
-export function AppShell({ title, subtitle, user, nav = MERCHANT_NAV, children }: AppShellProps) {
+const VALID_ICON_NAMES = new Set<string>([
+  'dashboard', 'products', 'orders', 'returns', 'customers', 'cod', 'profit', 'billing',
+  'calculator', 'ai', 'services', 'integrations', 'notifications', 'help', 'settings',
+  'shield', 'checkCircle', 'clock', 'store', 'users', 'tag', 'scroll', 'activity', 'layers'
+]);
+
+function renderNavIcon(icon: IconName | string) {
+  if (VALID_ICON_NAMES.has(String(icon))) {
+    return <Icon name={icon as IconName} size={18} />;
+  }
+  return <Icon name="dashboard" size={18} />;
+}
+
+export function AppShell({
+  title,
+  subtitle,
+  pageIcon = 'dashboard',
+  headerActions,
+  user,
+  plan,
+  counts,
+  nav,
+  navGroups,
+  children
+}: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { theme, toggle } = useTheme();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
-  // Notifications Center
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifs, setNotifs] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
 
-  // Read-only impersonation state (in-memory only)
   const [impersonating, setImpersonating] = useState(false);
   const [impersonatedStore, setImpersonatedStore] = useState('');
 
@@ -73,12 +142,10 @@ export function AppShell({ title, subtitle, user, nav = MERCHANT_NAV, children }
       const items = res.notifications || [];
       setNotifs(items);
       setUnreadCount(
-        typeof res.unread === 'number'
-          ? res.unread
-          : items.filter((n) => !n.readAt).length
+        typeof res.unread === 'number' ? res.unread : items.filter((n) => !n.readAt).length
       );
     } catch {
-      // ignore notifications load errors
+      // ignore
     }
   }, [user]);
 
@@ -123,210 +190,362 @@ export function AppShell({ title, subtitle, user, nav = MERCHANT_NAV, children }
     try {
       await api.post('/api/auth/logout');
     } catch {
-      // Ignore network errors on logout
+      // ignore
     }
     router.push('/login');
   }
 
   const showImpersonationBanner = impersonating || Boolean(user?.readOnly) || Boolean(user?.impersonatedBy);
 
+  const resolvedGroups: NavGroup[] = navGroups
+    ? navGroups
+    : nav
+      ? [{ label: 'القائمة الرئيسية', items: nav }]
+      : MERCHANT_NAV_GROUPS.map((group) => ({
+          ...group,
+          items: group.items.map((item) => {
+            if (item.href === '/dashboard/products' && counts?.lowStock && counts.lowStock > 0) {
+              return { ...item, badge: counts.lowStock, badgeTone: 'neutral' as const };
+            }
+            if (item.href === '/dashboard/orders' && counts?.pendingOrders && counts.pendingOrders > 0) {
+              return { ...item, badge: counts.pendingOrders, badgeTone: 'neutral' as const };
+            }
+            return item;
+          })
+        }));
+
+  const usedProducts = counts?.products ?? plan?.used ?? 0;
+  const planLimit = plan?.limit ?? 50;
+  const usagePct = planLimit ? Math.min(100, Math.max(8, Math.round((usedProducts / planLimit) * 100))) : 35;
+
   return (
     <div className="min-h-screen flex bg-[var(--bg)] text-[var(--ink)]">
       {drawerOpen && (
         <div
-          className="fixed inset-0 z-30 bg-black/40 lg:hidden"
+          className="fixed inset-0 z-30 bg-[#06111F]/45 backdrop-blur-[2px] lg:hidden"
           onClick={() => setDrawerOpen(false)}
           aria-hidden="true"
         />
       )}
 
+      {/* RTL Fixed/Sticky Right Sidebar (260px per DESIGN-SPEC.md) */}
       <aside
-        className={`fixed lg:sticky top-0 right-0 z-40 h-screen w-64 shrink-0 border-l border-[var(--border)] bg-[var(--surface)] flex flex-col transition-transform lg:translate-x-0 ${
+        className={`fixed lg:sticky top-0 right-0 z-40 h-screen w-[260px] shrink-0 border-l border-[var(--border)] bg-[var(--surface)] flex flex-col transition-transform duration-200 lg:translate-x-0 ${
           drawerOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
-        <div className="p-5 border-b border-[var(--border)] flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2.5 font-extrabold text-lg text-[var(--primary)]">
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#0C5CA4] text-white text-sm">OF</span>
-            <span>OrderFlow</span>
+        <div className="h-[68px] px-5 border-b border-[var(--border)] flex items-center justify-between">
+          <Link href="/" className="focus:outline-none">
+            <OrderFlowLogo size="md" />
           </Link>
           <button
             type="button"
             onClick={() => setDrawerOpen(false)}
-            className="lg:hidden rounded-lg p-1.5 text-[var(--muted)] hover:bg-[var(--surface-alt)]"
+            className="lg:hidden inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--muted)] hover:bg-[var(--surface-alt)]"
             aria-label="إغلاق القائمة"
           >
-            ✕
+            <Icon name="x" size={18} />
           </button>
         </div>
 
-        <nav className="flex-1 overflow-y-auto p-3 space-y-1">
-          {nav.map((item) => {
-            const active = pathname === item.href;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setDrawerOpen(false)}
-                className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors ${
-                  active
-                    ? 'bg-[#0C5CA4] text-white'
-                    : 'text-[var(--ink)] hover:bg-[var(--surface-alt)]'
-                }`}
-              >
-                <span aria-hidden="true">{item.icon}</span>
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
+        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5" aria-label="التنقل الرئيسي">
+          {resolvedGroups.map((group) => (
+            <div key={group.label} className="space-y-1">
+              <div className="px-3 pb-1 text-[11px] font-extrabold tracking-wide text-[var(--muted)]">
+                {group.label}
+              </div>
+              {group.items.map((item) => {
+                const isActive =
+                  item.active !== undefined
+                    ? item.active
+                    : Boolean(item.href && pathname === item.href);
+
+                const itemClasses = `group relative flex items-center justify-between gap-2.5 rounded-[12px] px-3 py-2.5 text-[13.5px] font-bold transition-all cursor-pointer w-full text-right ${
+                  isActive
+                    ? 'bg-[var(--primary-soft)] text-[var(--primary)] font-extrabold'
+                    : 'text-[var(--ink-secondary)] hover:bg-[var(--surface-alt)] hover:text-[var(--ink)]'
+                }`;
+
+                const inner = (
+                  <>
+                    {isActive && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute right-0 top-2 bottom-2 w-[3.5px] rounded-l-full bg-[var(--primary)]"
+                      />
+                    )}
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <span
+                        className={`transition-colors ${
+                          isActive
+                            ? 'text-[var(--primary)]'
+                            : 'text-[var(--muted)] group-hover:text-[var(--ink)]'
+                        }`}
+                      >
+                        {renderNavIcon(item.icon)}
+                      </span>
+                      <span className="truncate">{item.label}</span>
+                    </span>
+                    {item.badge !== undefined && item.badge !== null && item.badge !== '' && (
+                      <span
+                        className={`shrink-0 rounded-[7px] px-1.5 py-0.5 text-[11px] font-extrabold leading-none ${
+                          isActive
+                            ? 'bg-[var(--primary)]/15 text-[var(--primary)]'
+                            : item.badgeTone === 'warn'
+                              ? 'bg-[var(--warn-soft)] text-[var(--warn)]'
+                              : 'bg-[var(--surface-alt)] text-[var(--muted)]'
+                        }`}
+                      >
+                        {typeof item.badge === 'number' ? fmtNum(item.badge) : item.badge}
+                      </span>
+                    )}
+                  </>
+                );
+
+                if (item.onClick) {
+                  return (
+                    <button
+                      key={item.key || item.label}
+                      type="button"
+                      onClick={() => {
+                        item.onClick?.();
+                        setDrawerOpen(false);
+                      }}
+                      className={itemClasses}
+                    >
+                      {inner}
+                    </button>
+                  );
+                }
+
+                return (
+                  <Link
+                    key={item.href || item.label}
+                    href={item.href || '#'}
+                    onClick={() => setDrawerOpen(false)}
+                    className={itemClasses}
+                  >
+                    {inner}
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
         </nav>
 
-        <div className="p-4 border-t border-[var(--border)] space-y-2">
+        {/* Bottom Store Plan Card (matching 01-dashboard.png) */}
+        <div className="p-3.5 border-t border-[var(--border)] space-y-2.5">
           {user && (
-            <div className="rounded-xl bg-[var(--surface-alt)] p-3 text-xs">
-              <div className="font-bold text-sm truncate">{user.storeName || user.fullName}</div>
-              <div className="text-[var(--muted)] truncate" dir="ltr">{user.email || user.phone}</div>
+            <div className="rounded-[16px] border border-[var(--border)] bg-[var(--bg)] p-3.5 space-y-2.5">
+              <div>
+                <div className="font-display font-extrabold text-[13.5px] text-[var(--ink)] truncate">
+                  {user.storeName || user.fullName}
+                </div>
+                <div className="text-[11.5px] text-[var(--muted)] mt-0.5 truncate">
+                  {user.role === 'owner'
+                    ? 'مالك المنصة · صلاحية كاملة'
+                    : user.role === 'moderator'
+                      ? 'مشرف مراجعة · لوحة الرقابة'
+                      : (() => {
+                          const rawName = plan?.name || user.planName || 'البداية';
+                          const planTitle = rawName.startsWith('باقة') ? rawName : `باقة ${rawName}`;
+                          return `${planTitle} · ${fmtNum(usedProducts)} من ${planLimit ? fmtNum(planLimit) : '∞'} منتج`;
+                        })()}
+                </div>
+              </div>
+
+              {user.role === 'client' && (
+                <>
+                  <div className="h-1.5 w-full rounded-full bg-[var(--border)] overflow-hidden">
+                    <div
+                      className="h-full rounded-full transition-all duration-300"
+                      style={{
+                        width: `${usagePct}%`,
+                        background: 'var(--grad-accent)'
+                      }}
+                    />
+                  </div>
+                  <Link
+                    href="/dashboard/billing"
+                    className="of-btn of-btn-secondary of-btn-sm w-full text-[12px]"
+                  >
+                    شباك الدفع والترقية
+                  </Link>
+                </>
+              )}
             </div>
           )}
+
           <button
             type="button"
             onClick={handleLogout}
-            className="w-full rounded-xl border border-[var(--border)] px-3 py-2 text-xs font-bold hover:bg-[var(--surface-alt)]"
+            className="flex w-full items-center justify-center gap-2 rounded-[11px] px-3 py-2 text-xs font-bold text-[var(--muted)] hover:bg-[var(--danger-soft)] hover:text-[var(--danger)] transition-colors cursor-pointer"
           >
-            تسجيل الخروج
+            <Icon name="logout" size={15} />
+            <span>تسجيل الخروج</span>
           </button>
         </div>
       </aside>
 
+      {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
         {showImpersonationBanner && (
-          <div className="bg-amber-500 text-slate-950 px-4 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold">
+          <div className="bg-amber-500 text-[#1F1300] px-4 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold">
             <span>
               وضع المعاينة الإدارية (للقراءة فقط) — المتجر: {impersonatedStore || user?.storeName || 'تاجر'} (لا يمكن تعديل أي بيانات)
             </span>
             <button
               type="button"
               onClick={exitImpersonation}
-              className="rounded-lg bg-slate-950 text-white px-3 py-1 text-xs font-bold hover:opacity-90"
+              className="rounded-lg bg-[#0B1D33] text-white px-3 py-1 text-xs font-bold hover:opacity-90 cursor-pointer"
             >
               إنهاء المعاينة والعودة للوحة المالك
             </button>
           </div>
         )}
 
-        <header className="sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur px-4 lg:px-8 py-4">
-          <div className="flex items-center gap-3 min-w-0">
-            <button
-              type="button"
-              onClick={() => setDrawerOpen(true)}
-              className="lg:hidden rounded-xl border border-[var(--border)] px-3 py-2 text-sm font-bold"
-              aria-label="فتح القائمة"
-            >
-              ☰
-            </button>
-            <div className="min-w-0">
-              <h1 className="text-lg lg:text-xl font-extrabold truncate">{title}</h1>
-              {subtitle && <p className="text-xs text-[var(--muted)] truncate">{subtitle}</p>}
-            </div>
-          </div>
+        <header className="sticky top-0 z-20 border-b border-[var(--border)] bg-[var(--bg)]/90 backdrop-blur-md">
+          <div className="max-w-[1160px] mx-auto px-4 lg:px-8 py-4 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5 min-w-0">
+              <button
+                type="button"
+                onClick={() => setDrawerOpen(true)}
+                className="lg:hidden inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--ink)]"
+                aria-label="فتح القائمة"
+              >
+                <Icon name="menu" size={19} />
+              </button>
 
-          <div className="flex items-center gap-2 shrink-0 relative">
-            {user && (
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const next = !notifOpen;
-                    setNotifOpen(next);
-                    if (next) void loadNotifications();
-                  }}
-                  className="relative rounded-xl border border-[var(--border)] px-3 py-2 text-xs font-bold hover:bg-[var(--surface-alt)]"
-                  aria-label="مركز الإشعارات"
-                >
-                  🔔
-                  {unreadCount > 0 && (
-                    <span className="absolute -top-1.5 -left-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-extrabold text-white font-mono-num">
-                      {unreadCount > 99 ? '99+' : unreadCount}
-                    </span>
-                  )}
-                </button>
-                {notifOpen && (
-                  <div className="absolute left-0 mt-2 w-80 max-w-[90vw] rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-xl z-50 overflow-hidden">
-                    <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--border)]">
-                      <strong className="text-xs">الإشعارات ({unreadCount} غير مقروء)</strong>
-                      <button
-                        type="button"
-                        onClick={() => void markAllNotifsRead()}
-                        className="text-[11px] font-bold text-[var(--primary)] hover:underline"
-                      >
-                        تحديد الكل كمقروء
-                      </button>
-                    </div>
-                    <div className="max-h-80 overflow-y-auto divide-y divide-[var(--border)]">
-                      {notifs.length === 0 ? (
-                        <p className="p-4 text-xs text-center text-[var(--muted)]">لا توجد إشعارات جديدة.</p>
-                      ) : (
-                        notifs.slice(0, 20).map((n) => (
-                          <div
-                            key={n.id}
-                            className={`p-3 space-y-1 text-xs ${n.readAt ? 'opacity-70' : 'bg-[#0C5CA4]/5'}`}
-                          >
-                            <div className="flex items-start justify-between gap-2">
-                              <strong className="leading-snug">{n.title}</strong>
-                              <div className="flex items-center gap-1 shrink-0">
-                                {!n.readAt && (
-                                  <button
-                                    type="button"
-                                    onClick={() => void markNotifRead(n.id)}
-                                    className="text-[10px] font-bold text-[var(--primary)]"
-                                    title="تحديد كمقروء"
-                                  >
-                                    ✓
-                                  </button>
-                                )}
-                                <button
-                                  type="button"
-                                  onClick={() => void deleteNotif(n.id)}
-                                  className="text-[10px] font-bold text-rose-600"
-                                  title="حذف"
-                                >
-                                  ✕
-                                </button>
-                              </div>
-                            </div>
-                            <p className="text-[var(--muted)] leading-relaxed">{n.body}</p>
-                            <div className="text-[10px] text-[var(--muted)]">{fmtDate(n.createdAt)}</div>
-                          </div>
-                        ))
-                      )}
-                    </div>
-                  </div>
+              <span
+                aria-hidden="true"
+                className="hidden sm:inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[13px] bg-[var(--primary-soft)] text-[var(--primary)] border border-[var(--primary)]/12"
+              >
+                <Icon name={pageIcon} size={21} />
+              </span>
+
+              <div className="min-w-0">
+                <h1 className="font-display text-[20px] sm:text-[23px] font-black tracking-[-0.01em] text-[var(--ink)] truncate leading-tight">
+                  {title}
+                </h1>
+                {subtitle && (
+                  <p className="text-[12.5px] font-medium text-[var(--muted)] truncate mt-0.5">
+                    {subtitle}
+                  </p>
                 )}
               </div>
-            )}
+            </div>
 
-            {user?.role === 'owner' && !showImpersonationBanner && (
-              <Link href="/owner" className="rounded-xl bg-[#0C5CA4] px-3 py-2 text-xs font-bold text-white">
-                لوحة المالك
-              </Link>
-            )}
-            {user?.role === 'moderator' && (
-              <Link href="/moderator" className="rounded-xl bg-[#0C5CA4] px-3 py-2 text-xs font-bold text-white">
-                لوحة المشرف
-              </Link>
-            )}
-            <button
-              type="button"
-              onClick={toggle}
-              className="rounded-xl border border-[var(--border)] px-3 py-2 text-xs font-bold hover:bg-[var(--surface-alt)]"
-              aria-label="تبديل المظهر"
-            >
-              {theme === 'dark' ? '☀️ نهاري' : '🌙 ليلي'}
-            </button>
+            <div className="flex items-center gap-2 shrink-0 relative">
+              {headerActions}
+
+              {user && (
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = !notifOpen;
+                      setNotifOpen(next);
+                      if (next) void loadNotifications();
+                    }}
+                    className="relative inline-flex h-10 w-10 items-center justify-center rounded-[12px] border border-[var(--border)] bg-[var(--surface)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--primary)] shadow-[var(--sh-xs)] transition-colors cursor-pointer"
+                    aria-label="مركز الإشعارات"
+                  >
+                    <Icon name="notifications" size={18} />
+                    {unreadCount > 0 && (
+                      <span className="absolute -top-1 -left-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--danger)] px-1 text-[10px] font-extrabold text-white shadow-sm">
+                        {unreadCount > 99 ? '+99' : fmtNum(unreadCount)}
+                      </span>
+                    )}
+                  </button>
+
+                  {notifOpen && (
+                    <div className="absolute left-0 mt-2 w-80 max-w-[90vw] rounded-[18px] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--sh-lg)] z-50 overflow-hidden">
+                      <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--border)] bg-[var(--surface-alt)]/60">
+                        <strong className="text-xs font-extrabold">
+                          مركز الإشعارات ({fmtNum(unreadCount)} غير مقروء)
+                        </strong>
+                        <button
+                          type="button"
+                          onClick={() => void markAllNotifsRead()}
+                          className="text-[11px] font-bold text-[var(--primary)] hover:underline cursor-pointer"
+                        >
+                          تحديد الكل كمقروء
+                        </button>
+                      </div>
+                      <div className="max-h-80 overflow-y-auto divide-y divide-[var(--border)]">
+                        {notifs.length === 0 ? (
+                          <p className="p-5 text-xs text-center text-[var(--muted)]">
+                            لا توجد إشعارات جديدة حاليًا.
+                          </p>
+                        ) : (
+                          notifs.slice(0, 20).map((n) => (
+                            <div
+                              key={n.id}
+                              className={`p-3.5 space-y-1 text-xs ${n.readAt ? 'opacity-70' : 'bg-[var(--primary-soft)]/40'}`}
+                            >
+                              <div className="flex items-start justify-between gap-2">
+                                <strong className="leading-snug text-[var(--ink)]">{n.title}</strong>
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  {!n.readAt && (
+                                    <button
+                                      type="button"
+                                      onClick={() => void markNotifRead(n.id)}
+                                      className="text-[var(--primary)] hover:opacity-80 cursor-pointer"
+                                      title="تحديد كمقروء"
+                                    >
+                                      <Icon name="check" size={14} />
+                                    </button>
+                                  )}
+                                  <button
+                                    type="button"
+                                    onClick={() => void deleteNotif(n.id)}
+                                    className="text-[var(--danger)] hover:opacity-80 cursor-pointer"
+                                    title="حذف"
+                                  >
+                                    <Icon name="x" size={14} />
+                                  </button>
+                                </div>
+                              </div>
+                              <p className="text-[var(--muted)] leading-relaxed">{n.body}</p>
+                              <div className="text-[10.5px] text-[var(--muted)]">{fmtDate(n.createdAt)}</div>
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {user?.role === 'owner' && !showImpersonationBanner && pathname !== '/owner' && (
+                <Link href="/owner" className="of-btn of-btn-primary of-btn-sm">
+                  <Icon name="shield" size={15} />
+                  <span>لوحة المالك</span>
+                </Link>
+              )}
+              {user?.role === 'moderator' && pathname !== '/moderator' && (
+                <Link href="/moderator" className="of-btn of-btn-primary of-btn-sm">
+                  <Icon name="checkCircle" size={15} />
+                  <span>لوحة المشرف</span>
+                </Link>
+              )}
+
+              <button
+                type="button"
+                onClick={toggle}
+                className="inline-flex h-10 items-center gap-1.5 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-bold text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--primary)] shadow-[var(--sh-xs)] transition-colors cursor-pointer"
+                aria-label="تبديل المظهر"
+              >
+                <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={16} />
+                <span className="hidden sm:inline">{theme === 'dark' ? 'نهاري' : 'ليلي'}</span>
+              </button>
+            </div>
           </div>
         </header>
 
-        <main className="flex-1 p-4 lg:p-8 max-w-7xl w-full mx-auto">{children}</main>
+        <main className="flex-1 p-4 lg:px-8 lg:py-6 max-w-[1160px] w-full mx-auto">
+          {children}
+        </main>
       </div>
     </div>
   );

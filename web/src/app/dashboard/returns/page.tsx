@@ -71,7 +71,7 @@ export default function ReturnsPage() {
     <AppShell
       title="تحليلات المرتجعات وRTO"
       subtitle="متابعة مرتجعات الدفع عند الاستلام، خسائر الشحن ذهابًا وإيابًا، وأسباب الرفض"
-      user={boot?.me}
+      pageIcon="returns" user={boot?.me} plan={boot?.plan} counts={boot?.counts}
     >
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <div className="of-card p-5 space-y-1">
@@ -168,7 +168,7 @@ export default function ReturnsPage() {
                         <button
                           type="button"
                           onClick={() => void saveReason(o.id)}
-                          className="rounded-lg bg-[#0C5CA4] px-3 py-1 text-xs font-bold text-white shrink-0"
+                          className="rounded-lg bg-[#0B57A4] px-3 py-1 text-xs font-bold text-white shrink-0"
                         >
                           حفظ
                         </button>

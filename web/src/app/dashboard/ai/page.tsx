@@ -100,7 +100,7 @@ export default function AiStudioPage() {
   }
 
   return (
-    <AppShell title="استوديو الذكاء الاصطناعي" subtitle="توليد وصف A+، مستشار النمو، رادار التسعير، ومساعد البائع" user={boot?.me}>
+    <AppShell title="استوديو الذكاء الاصطناعي" subtitle="توليد وصف A+، مستشار النمو، رادار التسعير، ومساعد البائع" pageIcon="ai" user={boot?.me} plan={boot?.plan} counts={boot?.counts}>
       <div className="flex flex-wrap gap-2 mb-6">
         {[
           ['listing', '✍️ كاتب وصف A+'],
@@ -113,7 +113,7 @@ export default function AiStudioPage() {
             type="button"
             onClick={() => { setTab(k as AiTab); clearOutputs(); }}
             className={`rounded-xl px-4 py-2 text-xs font-bold ${
-              tab === k ? 'bg-[#0C5CA4] text-white' : 'border border-[var(--border)] bg-[var(--surface)]'
+              tab === k ? 'bg-[#0B57A4] text-white' : 'border border-[var(--border)] bg-[var(--surface)]'
             }`}
           >
             {label}
@@ -174,7 +174,7 @@ export default function AiStudioPage() {
           </div>
         )}
         {error && <p className="text-xs font-bold text-[var(--danger)]">{error}</p>}
-        <button type="submit" disabled={loading} className="rounded-xl bg-[#0C5CA4] px-6 py-2.5 text-sm font-bold text-white disabled:opacity-60">
+        <button type="submit" disabled={loading} className="rounded-xl bg-[#0B57A4] px-6 py-2.5 text-sm font-bold text-white disabled:opacity-60">
           {loading ? 'جارٍ التحليل...' : 'تشغيل الأداة الآن'}
         </button>
       </form>
@@ -266,7 +266,7 @@ export default function AiStudioPage() {
               </div>
             )}
             {advisorRes.cashflowAndCodTip && (
-              <div className="rounded-xl border border-[#0C5CA4]/40 bg-[#0C5CA4]/5 p-4 space-y-1.5">
+              <div className="rounded-xl border border-[#0B57A4]/40 bg-[#0B57A4]/5 p-4 space-y-1.5">
                 <div className="text-xs font-extrabold text-[var(--primary)]">💰 التدفق النقدي وCOD</div>
                 <p className="text-sm leading-relaxed">{advisorRes.cashflowAndCodTip}</p>
               </div>

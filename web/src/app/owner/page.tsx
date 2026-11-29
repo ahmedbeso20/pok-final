@@ -2,10 +2,11 @@
 
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AppShell } from '@/components/AppShell';
+import { AppShell, type NavGroup } from '@/components/AppShell';
+import { Icon, MarketChip } from '@/components/Icons';
 import { api, ApiError, setImpersonationToken } from '@/lib/api';
 import { useBootstrap } from '@/lib/useBootstrap';
-import { fmtDate, fmtEGP, fmtNum } from '@/lib/format';
+import { approvalMeta, fmtDate, fmtEGP, fmtNum, fmtOrderNo } from '@/lib/format';
 import type { ServiceRequest, SupportTicket } from '@/lib/types';
 
 type OwnerTab =
@@ -62,10 +63,24 @@ interface ModeratorRow {
 interface ApprovalRow {
   id: number;
   type: 'product' | 'order';
+  no?: number;
   name?: string;
+  sku?: string;
+  cat?: string;
+  price?: number;
+  cost?: number;
+  stock?: number;
+  image?: string;
+  market?: string;
   customer?: string;
+  gov?: string;
+  items?: string;
+  total?: number;
+  createdAt?: string;
   storeName?: string;
+  storePhone?: string;
   approvalStatus?: string;
+  rejectReason?: string;
 }
 
 interface PaymentRow {
@@ -146,7 +161,14 @@ interface ReadinessData {
 export default function OwnerPanelPage() {
   const router = useRouter();
   const { data: boot } = useBootstrap('owner');
-  const [tab, setTab] = useState<OwnerTab>('overview');
+  const [tab, setTab] = useState<OwnerTab>(() => {
+    if (typeof window !== 'undefined') {
+      const q = new URLSearchParams(window.location.search).get('tab');
+      const valid: OwnerTab[] = ['overview', 'readiness', 'clients', 'moderators', 'approvals', 'payments', 'security', 'pii', 'tickets', 'services', 'settings', 'audit'];
+      if (q && valid.includes(q as OwnerTab)) return q as OwnerTab;
+    }
+    return 'overview';
+  });
   const [kpis, setKpis] = useState<Record<string, number>>({});
   const [clients, setClients] = useState<ClientRow[]>([]);
   const [clientQuery, setClientQuery] = useState('');
@@ -161,7 +183,12 @@ export default function OwnerPanelPage() {
   const [moderators, setModerators] = useState<ModeratorRow[]>([]);
   const [permMeta, setPermMeta] = useState<Array<{ key: string; label: string }>>([]);
   const [modForm, setModForm] = useState({ fullName: '', email: '', phone: '', password: '' });
-  const [approvals, setApprovals] = useState<ApprovalRow[]>([]);
+  const [approvalProducts, setApprovalProducts] = useState<ApprovalRow[]>([]);
+  const [approvalOrders, setApprovalOrders] = useState<ApprovalRow[]>([]);
+  const [approvalStatusFilter, setApprovalStatusFilter] = useState<'all' | 'pending' | 'approved' | 'rejected'>('all');
+  const [approvalTypeFilter, setApprovalTypeFilter] = useState<'all' | 'product' | 'order'>('all');
+  const [rejectApprovalModal, setRejectApprovalModal] = useState<ApprovalRow | null>(null);
+  const [rejectApprovalReason, setRejectApprovalReason] = useState('');
   const [payments, setPayments] = useState<PaymentRow[]>([]);
   const [coupons, setCoupons] = useState<CouponRow[]>([]);
   const [couponForm, setCouponForm] = useState({ code: '', type: 'pct' as 'pct' | 'fixed', value: '15', desc: '' });
@@ -204,7 +231,12 @@ export default function OwnerPanelPage() {
     }
   }
 
-  async function loadTab(activeTab: OwnerTab, q = clientQuery) {
+  async function loadTab(
+    activeTab: OwnerTab,
+    q = clientQuery,
+    apprStatus = approvalStatusFilter,
+    apprType = approvalTypeFilter
+  ) {
     setError('');
     try {
       if (activeTab === 'overview') {
@@ -225,11 +257,11 @@ export default function OwnerPanelPage() {
           setPermMeta(Object.entries(res.permissionMeta).map(([key, v]) => ({ key, label: v.label || key })));
         }
       } else if (activeTab === 'approvals') {
-        const res = await api.get<{ products?: ApprovalRow[]; orders?: ApprovalRow[] }>('/api/owner/approvals?status=pending');
-        setApprovals([
-          ...(res.products || []).map((p) => ({ ...p, type: 'product' as const })),
-          ...(res.orders || []).map((o) => ({ ...o, type: 'order' as const }))
-        ]);
+        const res = await api.get<{ products?: ApprovalRow[]; orders?: ApprovalRow[] }>(
+          `/api/owner/approvals?status=${encodeURIComponent(apprStatus)}&type=${encodeURIComponent(apprType)}`
+        );
+        setApprovalProducts((res.products || []).map((p) => ({ ...p, type: 'product' as const })));
+        setApprovalOrders((res.orders || []).map((o) => ({ ...o, type: 'order' as const })));
       } else if (activeTab === 'payments') {
         const [pRes, cRes] = await Promise.all([
           api.get<{ payments?: PaymentRow[] }>('/api/owner/payments'),
@@ -263,9 +295,11 @@ export default function OwnerPanelPage() {
   }
 
   useEffect(() => {
-    if (boot?.me?.role === 'owner') void loadTab(tab);
+    if (boot?.me?.role === 'owner') {
+      void loadTab(tab, clientQuery, approvalStatusFilter, approvalTypeFilter);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [boot?.me?.role, tab]);
+  }, [boot?.me?.role, tab, approvalStatusFilter, approvalTypeFilter]);
 
   async function runAction(fn: () => Promise<void>, successMsg: string, reloadCurrent = true) {
     setNotice('');
@@ -273,76 +307,133 @@ export default function OwnerPanelPage() {
     try {
       await fn();
       setNotice(successMsg);
-      if (reloadCurrent) await loadTab(tab);
+      if (reloadCurrent) await loadTab(tab, clientQuery, approvalStatusFilter, approvalTypeFilter);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'تعذر تنفيذ الإجراء');
     }
   }
 
-  const tabs: Array<[OwnerTab, string]> = [
-    ['overview', '📊 النظرة العامة'],
-    ['readiness', '🩺 جاهزية الإنتاج'],
-    ['clients', '🏪 العملاء'],
-    ['moderators', '🧑‍💼 المشرفون'],
-    ['approvals', '✅ الاعتمادات'],
-    ['payments', '💳 المدفوعات والكوبونات'],
-    ['security', '🚨 التنبيهات الأمنية'],
-    ['pii', '🔐 سجل PII'],
-    ['tickets', '💬 الدعم'],
-    ['services', '💼 الخبراء'],
-    ['settings', '⚙️ الإعدادات والنسخ'],
-    ['audit', '📜 سجل المراقبة']
+  function selectTab(next: OwnerTab) {
+    setTab(next);
+    setNotice('');
+    setError('');
+  }
+
+  const adminNavGroups: NavGroup[] = [
+    {
+      label: 'لوحة الإدارة العامة',
+      items: [
+        { key: 'overview', label: 'لوحة المشرف العام', icon: 'dashboard', active: tab === 'overview', onClick: () => selectTab('overview') },
+        { key: 'clients', label: 'إدارة التجار والعملاء', icon: 'store', active: tab === 'clients', onClick: () => selectTab('clients') },
+        { key: 'approvals', label: 'طابور الاعتماد والمراجعة', icon: 'checkCircle', active: tab === 'approvals', onClick: () => selectTab('approvals') },
+        { key: 'payments', label: 'المدفوعات والاشتراكات', icon: 'billing', active: tab === 'payments', onClick: () => selectTab('payments') },
+        { key: 'moderators', label: 'إدارة المشرفين', icon: 'users', active: tab === 'moderators', onClick: () => selectTab('moderators') },
+        { key: 'audit', label: 'سجل التدقيق (Audit Log)', icon: 'scroll', active: tab === 'audit', onClick: () => selectTab('audit') }
+      ]
+    },
+    {
+      label: 'الأمان والعمليات',
+      items: [
+        { key: 'readiness', label: 'جاهزية الإنتاج', icon: 'activity', active: tab === 'readiness', onClick: () => selectTab('readiness') },
+        { key: 'security', label: 'التنبيهات الأمنية', icon: 'shield', active: tab === 'security', onClick: () => selectTab('security') },
+        { key: 'pii', label: 'سجل PII', icon: 'lock', active: tab === 'pii', onClick: () => selectTab('pii') },
+        { key: 'tickets', label: 'تذاكر الدعم', icon: 'help', active: tab === 'tickets', onClick: () => selectTab('tickets') },
+        { key: 'services', label: 'خدمات الخبراء', icon: 'services', active: tab === 'services', onClick: () => selectTab('services') },
+        { key: 'settings', label: 'الإعدادات والنسخ', icon: 'settings', active: tab === 'settings', onClick: () => selectTab('settings') }
+      ]
+    }
   ];
+
+  const tabHeadingMap: Record<OwnerTab, { title: string; subtitle: string }> = {
+    overview: { title: 'لوحة المشرف العام', subtitle: 'إحصائيات المنصة الشاملة، التجار، الاعتمادات، وإيرادات الاشتراكات' },
+    readiness: { title: 'جاهزية الإنتاج', subtitle: 'فحص خدمات البريد، SMS، كاشير، Gemini، والنسخ الاحتياطي المشفّر' },
+    clients: { title: 'إدارة التجار والعملاء', subtitle: 'متابعة حسابات التجار، تفعيلها، تغيير الباقات، والمعاينة الآمنة' },
+    moderators: { title: 'إدارة المشرفين', subtitle: 'تخصيص صلاحيات مشرفي المنصة ومتابعة سجل المراجعة' },
+    approvals: { title: 'طابور الاعتماد والمراجعة', subtitle: 'لوحة المشرف العام · مراجعة المنتجات والطلبات الجديدة' },
+    payments: { title: 'المدفوعات والكوبونات', subtitle: 'متابعة اشتراكات التجار، المطابقة، الاسترداد، وإدارة كوبونات الخصم' },
+    security: { title: 'التنبيهات الأمنية', subtitle: 'مراقبة أحداث الأمان الحرجة وتأكيد معالجتها' },
+    pii: { title: 'سجل الوصول لبيانات PII', subtitle: 'توثيق كامل لأي عملية عرض أو تصدير لبيانات العملاء الحساسة' },
+    tickets: { title: 'تذاكر الدعم الفني', subtitle: 'الرد على استفسارات التجار ومتابعة حل المشكلات' },
+    services: { title: 'طلبات خدمات الخبراء', subtitle: 'إدارة طلبات الاستشارات والخدمات المُدارة للتجار' },
+    settings: { title: 'إعدادات المنصة والنسخ الاحتياطي', subtitle: 'البيانات الضريبية للمنصة وأرشفة قواعد البيانات المشفّرة' },
+    audit: { title: 'سجل التدقيق الأمني (Audit Log)', subtitle: 'توثيق زمني كامل لكل إجراء إداري في المنصة' }
+  };
+
+  const currentHeading = tabHeadingMap[tab];
 
   return (
     <AppShell
-      title="لوحة تحكم المالك"
-      subtitle="الإدارة الشاملة، المشرفون، الاعتمادات، جاهزية الإنتاج، وسجل PII والأمان"
+      title={currentHeading.title}
+      subtitle={currentHeading.subtitle}
+      pageIcon={tab === 'approvals' ? 'checkCircle' : 'shield'}
       user={boot?.me}
-      nav={[
-        { href: '/owner', label: 'لوحة المالك', icon: '🛡️' },
-        { href: '/dashboard', label: 'معاينة التاجر', icon: '📊' }
-      ]}
+      navGroups={adminNavGroups}
     >
-      <div className="flex flex-wrap gap-2 mb-6">
-        {tabs.map(([k, label]) => (
-          <button
-            key={k}
-            type="button"
-            onClick={() => { setTab(k); setNotice(''); setError(''); }}
-            className={`rounded-xl px-3.5 py-2 text-xs font-bold ${
-              tab === k ? 'bg-[#0C5CA4] text-white' : 'border border-[var(--border)] bg-[var(--surface)]'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
-      {notice && <p className="mb-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 p-3 text-sm font-bold text-emerald-700 dark:text-emerald-300">{notice}</p>}
-      {error && <p className="mb-4 rounded-xl bg-rose-50 dark:bg-rose-950/30 p-3 text-sm font-bold text-[var(--danger)]">{error}</p>}
+      {notice && (
+        <div className="mb-4 rounded-[14px] border border-[var(--success)]/25 bg-[var(--success-soft)] px-4 py-3 text-xs font-bold text-[var(--success)]">
+          {notice}
+        </div>
+      )}
+      {error && (
+        <div className="mb-4 rounded-[14px] border border-[var(--danger)]/25 bg-[var(--danger-soft)] px-4 py-3 text-xs font-bold text-[var(--danger)]">
+          {error}
+        </div>
+      )}
 
       {tab === 'overview' && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="of-card p-5">
-            <div className="text-xs text-[var(--muted)]">إجمالي العملاء</div>
-            <div className="text-2xl font-extrabold font-mono-num mt-1">{fmtNum(kpis.totalClients)}</div>
-            <div className="text-[11px] text-[var(--muted)]">معلّق: {fmtNum(kpis.pendingClients)}</div>
+          <div className="of-kpi space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-[var(--muted)]">إجمالي التجار</span>
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] bg-[var(--primary-soft)] text-[var(--primary)]">
+                <Icon name="store" size={16} />
+              </span>
+            </div>
+            <div className="num-display text-2xl font-black text-[var(--ink)]">{fmtNum(kpis.totalClients)}</div>
+            <div className="text-[11.5px] font-bold text-[var(--warn)]">بانتظار التفعيل: {fmtNum(kpis.pendingClients)}</div>
           </div>
-          <div className="of-card p-5">
-            <div className="text-xs text-[var(--muted)]">تذاكر دعم مفتوحة</div>
-            <div className="text-2xl font-extrabold font-mono-num mt-1 text-amber-600">{fmtNum(kpis.openTickets)}</div>
-            <div className="text-[11px] text-[var(--muted)]">إجمالي التذاكر: {fmtNum(kpis.totalTickets)}</div>
+
+          <div className="of-kpi space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-[var(--muted)]">تذاكر دعم مفتوحة</span>
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] bg-[var(--warn-soft)] text-[var(--warn)]">
+                <Icon name="help" size={16} />
+              </span>
+            </div>
+            <div className="num-display text-2xl font-black text-[var(--warn)]">{fmtNum(kpis.openTickets)}</div>
+            <div className="text-[11.5px] text-[var(--muted)]">إجمالي التذاكر: {fmtNum(kpis.totalTickets)}</div>
           </div>
-          <div className="of-card p-5">
-            <div className="text-xs text-[var(--muted)]">منتجات وطلبات للمراجعة</div>
-            <div className="text-2xl font-extrabold font-mono-num mt-1">{fmtNum((kpis.pendingProducts || 0) + (kpis.pendingOrders || 0))}</div>
-            <div className="text-[11px] text-[var(--muted)]">طلبات خبراء: {fmtNum(kpis.pendingServices)}</div>
+
+          <div className="of-kpi space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-[var(--muted)]">عناصر للمراجعة والاعتماد</span>
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] bg-[var(--primary-soft)] text-[var(--primary)]">
+                <Icon name="checkCircle" size={16} />
+              </span>
+            </div>
+            <div className="num-display text-2xl font-black text-[var(--ink)]">
+              {fmtNum((kpis.pendingProducts || 0) + (kpis.pendingOrders || 0))}
+            </div>
+            <button
+              type="button"
+              onClick={() => selectTab('approvals')}
+              className="text-[11.5px] font-extrabold text-[var(--primary)] hover:underline cursor-pointer"
+            >
+              فتح طابور المراجعة ←
+            </button>
           </div>
-          <div className="of-card p-5">
-            <div className="text-xs text-[var(--muted)]">إيرادات الاشتراكات</div>
-            <div className="text-2xl font-extrabold font-mono-num mt-1 text-emerald-600">{fmtEGP(kpis.totalRevenue)}</div>
-            <div className="text-[11px] text-[var(--muted)]">المشرفون النشطون: {fmtNum(kpis.activeModerators)} / {fmtNum(kpis.maxModerators || 3)}</div>
+
+          <div className="of-kpi space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-[var(--muted)]">إيرادات الاشتراكات</span>
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] bg-[var(--success-soft)] text-[var(--success)]">
+                <Icon name="wallet" size={16} />
+              </span>
+            </div>
+            <div className="num-display text-2xl font-black text-[var(--success)]">{fmtEGP(kpis.totalRevenue)}</div>
+            <div className="text-[11.5px] text-[var(--muted)]">
+              المشرفون النشطون: {fmtNum(kpis.activeModerators)} / {fmtNum(kpis.maxModerators || 3)}
+            </div>
           </div>
         </div>
       )}
@@ -421,7 +512,7 @@ export default function OwnerPanelPage() {
                 }, 'نجح اختبار اتصال S3 ✓')} className="rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs font-bold">
                   اختبار S3
                 </button>
-                <button type="button" onClick={() => void runAction(async () => { await api.post('/api/owner/backup', {}); }, 'تم إنشاء نسخة احتياطية جديدة ✓')} className="rounded-lg bg-[#0C5CA4] px-3 py-1.5 text-xs font-bold text-white">
+                <button type="button" onClick={() => void runAction(async () => { await api.post('/api/owner/backup', {}); }, 'تم إنشاء نسخة احتياطية جديدة ✓')} className="rounded-lg bg-[#0B57A4] px-3 py-1.5 text-xs font-bold text-white">
                   نسخة الآن
                 </button>
               </div>
@@ -454,7 +545,7 @@ export default function OwnerPanelPage() {
               value={clientQuery}
               onChange={(e) => setClientQuery(e.target.value)}
             />
-            <button type="submit" className="rounded-xl bg-[#0C5CA4] px-5 text-xs font-bold text-white shrink-0">بحث</button>
+            <button type="submit" className="rounded-xl bg-[#0B57A4] px-5 text-xs font-bold text-white shrink-0">بحث</button>
           </form>
           <div className="of-card overflow-x-auto">
             <table className="w-full text-sm text-right">
@@ -478,7 +569,7 @@ export default function OwnerPanelPage() {
                         <button type="button" onClick={() => void openClientDetail(c.id)} className="rounded-lg border border-[var(--border)] px-2.5 py-1 text-xs font-bold">
                           التفاصيل والباقة
                         </button>
-                        <button type="button" onClick={() => void startImpersonation(c)} className="rounded-lg border border-[#0C5CA4]/40 px-2.5 py-1 text-xs font-bold text-[#0C5CA4] dark:text-sky-400">
+                        <button type="button" onClick={() => void startImpersonation(c)} className="rounded-lg border border-[#0B57A4]/40 px-2.5 py-1 text-xs font-bold text-[#0B57A4] dark:text-sky-400">
                           معاينة (قراءة فقط)
                         </button>
                         {c.status !== 'active' && (
@@ -508,7 +599,7 @@ export default function OwnerPanelPage() {
             )}
 
             {selectedClient && (
-              <section className="of-card p-6 space-y-5 border-2 border-[#0C5CA4]/30">
+              <section className="of-card p-6 space-y-5 border-2 border-[#0B57A4]/30">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h3 className="text-lg font-extrabold">{selectedClient.client.storeName}</h3>
@@ -517,7 +608,7 @@ export default function OwnerPanelPage() {
                     </div>
                   </div>
                   <div className="flex gap-2">
-                    <button type="button" onClick={() => void startImpersonation(selectedClient.client)} className="rounded-lg bg-[#0C5CA4] px-3 py-1.5 text-xs font-bold text-white">
+                    <button type="button" onClick={() => void startImpersonation(selectedClient.client)} className="rounded-lg bg-[#0B57A4] px-3 py-1.5 text-xs font-bold text-white">
                       دخول معاينة قراءة فقط
                     </button>
                     <button type="button" onClick={() => setSelectedClient(null)} className="rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs font-bold">
@@ -570,7 +661,7 @@ export default function OwnerPanelPage() {
                       <option value="yearly">سنوي (365 يومًا)</option>
                     </select>
                   </div>
-                  <button type="submit" className="rounded-xl bg-[#0C5CA4] px-4 py-2.5 text-xs font-bold text-white">
+                  <button type="submit" className="rounded-xl bg-[#0B57A4] px-4 py-2.5 text-xs font-bold text-white">
                     حفظ الباقة
                   </button>
                 </form>
@@ -657,7 +748,7 @@ export default function OwnerPanelPage() {
               <label className="text-xs font-bold block mb-1">كلمة المرور</label>
               <input type="password" dir="ltr" className="of-input" value={modForm.password} onChange={(e) => setModForm((p) => ({ ...p, password: e.target.value }))} required />
             </div>
-            <button type="submit" disabled={moderators.length >= 3} className="rounded-xl bg-[#0C5CA4] py-2.5 text-xs font-bold text-white disabled:opacity-50">
+            <button type="submit" disabled={moderators.length >= 3} className="rounded-xl bg-[#0B57A4] py-2.5 text-xs font-bold text-white disabled:opacity-50">
               + إضافة مشرف ({moderators.length}/3)
             </button>
           </form>
@@ -715,28 +806,333 @@ export default function OwnerPanelPage() {
       )}
 
       {tab === 'approvals' && (
-        <div className="space-y-3">
-          {approvals.length === 0 ? (
-            <div className="of-card p-6 text-sm text-[var(--muted)]">لا توجد منتجات أو طلبات بانتظار الاعتماد حاليًا.</div>
-          ) : (
-            approvals.map((item) => (
-              <div key={`${item.type}-${item.id}`} className="of-card p-5 flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <div className="font-extrabold">
-                    {item.type === 'product' ? `منتج: ${item.name}` : `طلب #${item.id}: ${item.customer}`}
-                  </div>
-                  <div className="text-xs text-[var(--muted)]">المتجر: {item.storeName || '—'}</div>
-                </div>
-                <div className="flex gap-2">
-                  <button type="button" onClick={() => void runAction(async () => { await api.post(`/api/admin/approvals/${item.type}/${item.id}/approve`, {}); }, 'تم الاعتماد بنجاح ✓')} className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white">
-                    اعتماد
-                  </button>
-                  <button type="button" onClick={() => void runAction(async () => { await api.post(`/api/admin/approvals/${item.type}/${item.id}/reject`, { reason: 'غير مطابق لمعايير المنصة' }); }, 'تم الرفض وإشعار التاجر')} className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-bold text-white">
-                    رفض
-                  </button>
-                </div>
+        <div className="space-y-5">
+          {/* Filter Bar Card (matching 05-admin-approvals.png) */}
+          <div className="of-card px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-extrabold text-[var(--muted)] ml-1">حالة المراجعة:</span>
+              {([
+                ['pending', 'قيد المراجعة'],
+                ['approved', 'المعتمدة'],
+                ['rejected', 'المرفوضة'],
+                ['all', 'الكل']
+              ] as const).map(([stKey, label]) => (
+                <button
+                  key={stKey}
+                  type="button"
+                  onClick={() => setApprovalStatusFilter(stKey)}
+                  className={`of-pill ${approvalStatusFilter === stKey ? 'of-pill-active' : ''}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {([
+                ['all', 'المنتجات والطلبات'],
+                ['product', 'المنتجات فقط'],
+                ['order', 'الطلبات فقط']
+              ] as const).map(([tKey, label]) => (
+                <button
+                  key={tKey}
+                  type="button"
+                  onClick={() => setApprovalTypeFilter(tKey)}
+                  className={`of-pill ${approvalTypeFilter === tKey ? 'of-pill-active' : ''}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Product Approvals Table */}
+          {(approvalTypeFilter === 'all' || approvalTypeFilter === 'product') && (
+            <section className="of-card overflow-hidden">
+              <div className="px-6 py-4 border-b border-[var(--border)] flex items-center justify-between">
+                <h2 className="font-display font-extrabold text-[17.5px] text-[var(--ink)]">
+                  طابور مراجعة المنتجات ({fmtNum(approvalProducts.length)})
+                </h2>
               </div>
-            ))
+              <div className="overflow-x-auto">
+                <table className="of-table">
+                  <thead>
+                    <tr>
+                      <th className="min-w-[220px]">المنتج</th>
+                      <th>المتجر</th>
+                      <th>SKU</th>
+                      <th>السعر / التكلفة</th>
+                      <th>المخزون</th>
+                      <th>حالة الاعتماد</th>
+                      <th>إجراءات المراجعة</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {approvalProducts.length === 0 ? (
+                      <tr>
+                        <td colSpan={7} className="py-8 text-center text-xs text-[var(--muted)]">
+                          لا توجد منتجات مطابقة لحالة المراجعة المختارة.
+                        </td>
+                      </tr>
+                    ) : (
+                      approvalProducts.map((p, idx) => {
+                        const appr = approvalMeta(p.approvalStatus || 'pending');
+                        const iconBg = [
+                          'bg-[#E6F7F1] text-[#047857]',
+                          'bg-[#E6F2FD] text-[#0B57A4]',
+                          'bg-[#FEF4E2] text-[#B45309]'
+                        ][idx % 3];
+                        return (
+                          <tr key={`prod-${p.id}`}>
+                            <td>
+                              <div className="flex items-center gap-3">
+                                {p.image ? (
+                                  <img
+                                    src={p.image}
+                                    alt={p.name || 'منتج'}
+                                    className="h-10 w-10 rounded-[11px] object-cover border border-[var(--border)] shrink-0"
+                                  />
+                                ) : (
+                                  <span className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] ${iconBg}`}>
+                                    <Icon name="products" size={18} />
+                                  </span>
+                                )}
+                                <div className="min-w-0">
+                                  <div className="font-bold text-[13.5px] text-[var(--ink)]">{p.name}</div>
+                                  <div className="text-[11.5px] text-[var(--muted)]">{p.cat || 'عام'}</div>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="whitespace-nowrap">
+                              <div className="font-bold text-[13px] text-[var(--primary)]">{p.storeName || '—'}</div>
+                              {p.storePhone && (
+                                <div className="text-[11.5px] font-mono-num text-[var(--muted)]" dir="ltr">
+                                  {p.storePhone}
+                                </div>
+                              )}
+                            </td>
+                            <td className="whitespace-nowrap">
+                              <span className="of-sku" dir="ltr">{p.sku || '—'}</span>
+                            </td>
+                            <td className="whitespace-nowrap">
+                              <div className="num-display font-extrabold text-[var(--ink)]">{fmtEGP(p.price)}</div>
+                              <div className="text-[11px] text-[var(--muted)]">تكلفة: {fmtEGP(p.cost)}</div>
+                            </td>
+                            <td className="num-display font-extrabold text-[var(--ink)] whitespace-nowrap">
+                              {fmtNum(p.stock)}
+                            </td>
+                            <td className="whitespace-nowrap">
+                              <div className="space-y-1">
+                                <span className={appr.badgeClass}>{appr.label}</span>
+                                {p.rejectReason && (
+                                  <div className="text-[10.5px] font-semibold text-[var(--danger)]">
+                                    السبب: {p.rejectReason}
+                                  </div>
+                                )}
+                              </div>
+                            </td>
+                            <td className="whitespace-nowrap">
+                              <div className="flex items-center gap-2">
+                                {p.approvalStatus !== 'approved' && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      void runAction(
+                                        async () => {
+                                          await api.post(`/api/admin/approvals/product/${p.id}/approve`, {});
+                                        },
+                                        'تم اعتماد المنتج بنجاح ✓'
+                                      )
+                                    }
+                                    className="of-btn of-btn-success of-btn-xs px-3"
+                                  >
+                                    اعتماد
+                                  </button>
+                                )}
+                                {p.approvalStatus !== 'rejected' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setRejectApprovalModal(p);
+                                      setRejectApprovalReason('');
+                                    }}
+                                    className="of-btn of-btn-danger-soft of-btn-xs px-3"
+                                  >
+                                    رفض مع السبب
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
+
+          {/* Order Approvals Table */}
+          {(approvalTypeFilter === 'all' || approvalTypeFilter === 'order') && (
+            <section className="of-card overflow-hidden">
+              <div className="px-6 py-4 border-b border-[var(--border)] flex items-center justify-between">
+                <h2 className="font-display font-extrabold text-[17.5px] text-[var(--ink)]">
+                  طابور مراجعة الطلبات ({fmtNum(approvalOrders.length)})
+                </h2>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="of-table">
+                  <thead>
+                    <tr>
+                      <th>رقم الطلب</th>
+                      <th>المتجر</th>
+                      <th>السوق</th>
+                      <th>العميل</th>
+                      <th>المنتجات</th>
+                      <th>الإجمالي</th>
+                      <th>حالة الاعتماد</th>
+                      <th>إجراءات المراجعة</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {approvalOrders.length === 0 ? (
+                      <tr>
+                        <td colSpan={8} className="py-8 text-center text-xs text-[var(--muted)]">
+                          لا توجد طلبات مطابقة لحالة المراجعة المختارة.
+                        </td>
+                      </tr>
+                    ) : (
+                      approvalOrders.map((o) => {
+                        const appr = approvalMeta(o.approvalStatus || 'pending');
+                        return (
+                          <tr key={`ord-${o.id}`}>
+                            <td className="whitespace-nowrap">
+                              <div className="num-display font-extrabold text-[var(--ink)]">
+                                {fmtOrderNo(o.no || o.id)}
+                              </div>
+                              {o.createdAt && (
+                                <div className="text-[11px] text-[var(--muted)]">{fmtDate(o.createdAt)}</div>
+                              )}
+                            </td>
+                            <td className="whitespace-nowrap">
+                              <div className="font-bold text-[13px] text-[var(--primary)]">{o.storeName || '—'}</div>
+                              {o.storePhone && (
+                                <div className="text-[11.5px] font-mono-num text-[var(--muted)]" dir="ltr">
+                                  {o.storePhone}
+                                </div>
+                              )}
+                            </td>
+                            <td>
+                              <MarketChip market={o.market || 'a'} />
+                            </td>
+                            <td className="whitespace-nowrap">
+                              <div className="font-bold text-[var(--ink)]">{o.customer || '—'}</div>
+                              {o.gov && <div className="text-[11.5px] text-[var(--muted)]">{o.gov}</div>}
+                            </td>
+                            <td className="max-w-[220px] truncate text-xs text-[var(--ink-secondary)]" title={o.items}>
+                              {o.items || '—'}
+                            </td>
+                            <td className="num-display font-extrabold text-[var(--ink)] whitespace-nowrap">
+                              {fmtEGP(o.total)}
+                            </td>
+                            <td className="whitespace-nowrap">
+                              <div className="space-y-1">
+                                <span className={appr.badgeClass}>{appr.label}</span>
+                                {o.rejectReason && (
+                                  <div className="text-[10.5px] font-semibold text-[var(--danger)]">
+                                    السبب: {o.rejectReason}
+                                  </div>
+                                )}
+                              </div>
+                            </td>
+                            <td className="whitespace-nowrap">
+                              <div className="flex items-center gap-2">
+                                {o.approvalStatus !== 'approved' && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      void runAction(
+                                        async () => {
+                                          await api.post(`/api/admin/approvals/order/${o.id}/approve`, {});
+                                        },
+                                        'تم اعتماد الطلب بنجاح ✓'
+                                      )
+                                    }
+                                    className="of-btn of-btn-success of-btn-xs px-3"
+                                  >
+                                    اعتماد
+                                  </button>
+                                )}
+                                {o.approvalStatus !== 'rejected' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setRejectApprovalModal(o);
+                                      setRejectApprovalReason('');
+                                    }}
+                                    className="of-btn of-btn-danger-soft of-btn-xs px-3"
+                                  >
+                                    رفض مع السبب
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
+
+          {/* Rejection Reason Modal */}
+          {rejectApprovalModal && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#06111F]/55 backdrop-blur-[2px] p-4" role="dialog" aria-modal="true">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const target = rejectApprovalModal;
+                  setRejectApprovalModal(null);
+                  void runAction(async () => {
+                    await api.post(`/api/admin/approvals/${target.type}/${target.id}/reject`, {
+                      reason: rejectApprovalReason.trim() || 'غير مطابق لمعايير المنصة'
+                    });
+                  }, 'تم الرفض وإشعار التاجر بنجاح');
+                }}
+                className="of-card w-full max-w-md p-6 space-y-4"
+              >
+                <h3 className="font-display font-extrabold text-base text-[var(--ink)]">
+                  رفض {rejectApprovalModal.type === 'product' ? `المنتج: ${rejectApprovalModal.name}` : `الطلب ${fmtOrderNo(rejectApprovalModal.no || rejectApprovalModal.id)}`}
+                </h3>
+                <div>
+                  <label className="text-xs font-bold block mb-1.5 text-[var(--ink-secondary)]">
+                    سبب الرفض (سيظهر للتاجر فورًا)
+                  </label>
+                  <textarea
+                    className="of-input min-h-[90px]"
+                    placeholder="مثال: صورة المنتج غير واضحة أو بيانات ناقصة..."
+                    value={rejectApprovalReason}
+                    onChange={(e) => setRejectApprovalReason(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setRejectApprovalModal(null)}
+                    className="of-btn of-btn-secondary of-btn-sm"
+                  >
+                    إلغاء
+                  </button>
+                  <button type="submit" className="of-btn of-btn-danger of-btn-sm">
+                    تأكيد الرفض
+                  </button>
+                </div>
+              </form>
+            </div>
           )}
         </div>
       )}
@@ -745,7 +1141,7 @@ export default function OwnerPanelPage() {
         <div className="space-y-6">
           <div className="flex justify-between items-center">
             <h2 className="font-extrabold text-base">المدفوعات والاشتراكات</h2>
-            <button type="button" onClick={() => void runAction(async () => { await api.post('/api/owner/payments/reconcile', {}); }, 'تمت مطابقة المدفوعات المعلقة ✓')} className="rounded-xl bg-[#0C5CA4] px-4 py-2 text-xs font-bold text-white">
+            <button type="button" onClick={() => void runAction(async () => { await api.post('/api/owner/payments/reconcile', {}); }, 'تمت مطابقة المدفوعات المعلقة ✓')} className="rounded-xl bg-[#0B57A4] px-4 py-2 text-xs font-bold text-white">
               مطابقة المدفوعات المعلقة
             </button>
           </div>
@@ -850,7 +1246,7 @@ export default function OwnerPanelPage() {
               </select>
               <input type="number" className="of-input" placeholder="القيمة" value={couponForm.value} onChange={(e) => setCouponForm((p) => ({ ...p, value: e.target.value }))} required />
               <input className="of-input" placeholder="وصف اختياري" value={couponForm.desc} onChange={(e) => setCouponForm((p) => ({ ...p, desc: e.target.value }))} />
-              <button type="submit" className="rounded-xl bg-[#0C5CA4] text-xs font-bold text-white">+ إضافة كوبون</button>
+              <button type="submit" className="rounded-xl bg-[#0B57A4] text-xs font-bold text-white">+ إضافة كوبون</button>
             </form>
             <div className="space-y-2">
               {coupons.map((cp) => (
@@ -871,7 +1267,7 @@ export default function OwnerPanelPage() {
       {tab === 'security' && (
         <div className="space-y-3">
           <div className="flex justify-end">
-            <button type="button" onClick={() => void runAction(async () => { await api.post('/api/owner/alerts/test', {}); }, 'تم إرسال تنبيه أمني اختباري ✓')} className="rounded-xl bg-[#0C5CA4] px-4 py-2 text-xs font-bold text-white">
+            <button type="button" onClick={() => void runAction(async () => { await api.post('/api/owner/alerts/test', {}); }, 'تم إرسال تنبيه أمني اختباري ✓')} className="rounded-xl bg-[#0B57A4] px-4 py-2 text-xs font-bold text-white">
               إرسال تنبيه اختباري
             </button>
           </div>
@@ -953,7 +1349,7 @@ export default function OwnerPanelPage() {
                     if (!reply) return;
                     await api.post(`/api/owner/tickets/${t.id}/reply`, { reply, status: 'resolved' });
                   }, 'تم إرسال الرد وإشعار التاجر ✓')}
-                  className="rounded-xl bg-[#0C5CA4] px-4 text-xs font-bold text-white shrink-0"
+                  className="rounded-xl bg-[#0B57A4] px-4 text-xs font-bold text-white shrink-0"
                 >
                   إرسال الرد
                 </button>
@@ -1027,7 +1423,7 @@ export default function OwnerPanelPage() {
               />
               <span>إلزام توثيق البريد الإلكتروني قبل الدفع والربط</span>
             </label>
-            <button type="submit" className="rounded-xl bg-[#0C5CA4] px-5 py-2.5 text-xs font-bold text-white">حفظ الإعدادات</button>
+            <button type="submit" className="rounded-xl bg-[#0B57A4] px-5 py-2.5 text-xs font-bold text-white">حفظ الإعدادات</button>
           </form>
 
           <section className="of-card p-6 space-y-4">
@@ -1040,7 +1436,7 @@ export default function OwnerPanelPage() {
                 }, 'نجح اختبار اتصال S3 ✓')} className="rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs font-bold">
                   اختبار S3
                 </button>
-                <button type="button" onClick={() => void runAction(async () => { await api.post('/api/owner/backup', {}); }, 'تم إنشاء نسخة احتياطية جديدة ✓')} className="rounded-lg bg-[#0C5CA4] px-3 py-1.5 text-xs font-bold text-white">
+                <button type="button" onClick={() => void runAction(async () => { await api.post('/api/owner/backup', {}); }, 'تم إنشاء نسخة احتياطية جديدة ✓')} className="rounded-lg bg-[#0B57A4] px-3 py-1.5 text-xs font-bold text-white">
                   إنشاء نسخة الآن
                 </button>
               </div>

@@ -2,23 +2,35 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { AppShell } from '@/components/AppShell';
+import { Icon, MarketChip } from '@/components/Icons';
 import { api, ApiError } from '@/lib/api';
 import { useBootstrap } from '@/lib/useBootstrap';
-import { fmtDate, fmtEGP, MARKET_NAMES, ORDER_STATUS_LABELS } from '@/lib/format';
+import {
+  approvalMeta,
+  fmtDate,
+  fmtEGP,
+  fmtNum,
+  fmtOrderNo,
+  MARKET_NAMES,
+  ORDER_STATUS_LABELS
+} from '@/lib/format';
 import type { Order } from '@/lib/types';
 
 const STATUS_TABS: Array<{ key: string; label: string }> = [
-  { key: 'all', label: 'الكل' },
+  { key: 'all', label: 'كل الطلبات' },
   { key: '0', label: 'قيد التجهيز' },
   { key: '1', label: 'تم الشحن' },
   { key: '2', label: 'تم التسليم' },
   { key: '3', label: 'مرتجع' },
-  { key: '4', label: 'ملغي' }
+  { key: '4', label: 'ملغى' }
 ];
 
 const COURIER_OPTIONS = ['بوسطة', 'أرامكس', 'مايلرز'];
-const PAYMENT_OPTIONS = ['الدفع عند الاستلام', 'بطاقة بنكية', 'فودافون كاش', 'إنستاباي'];
-const GOV_OPTIONS = ['القاهرة', 'الجيزة', 'الإسكندرية', 'الدقهلية', 'الشرقية', 'الغربية', 'المنوفية', 'القليوبية', 'بورسعيد', 'الإسماعيلية', 'السويس', 'أسيوط', 'المنيا', 'طنطا', 'الأقصر', 'أسوان'];
+const PAYMENT_OPTIONS = ['عند الاستلام', 'فودافون كاش', 'إنستاباي', 'بطاقة بنكية', 'فوري'];
+const GOV_OPTIONS = [
+  'القاهرة', 'الجيزة', 'الإسكندرية', 'الدقهلية', 'الشرقية', 'الغربية', 'المنوفية',
+  'القليوبية', 'بورسعيد', 'الإسماعيلية', 'السويس', 'أسيوط', 'المنيا', 'طنطا', 'الأقصر', 'أسوان'
+];
 
 function courierKeyOf(name?: string): 'bosta' | 'aramex' | 'mylerz' {
   const s = String(name || '');
@@ -50,7 +62,7 @@ export default function OrdersPage() {
     phone: '',
     gov: 'القاهرة',
     address: '',
-    pay: 'الدفع عند الاستلام',
+    pay: 'عند الاستلام',
     courier: 'بوسطة'
   });
   const [orderItems, setOrderItems] = useState<Array<{ productId: number; qty: number }>>([]);
@@ -66,28 +78,35 @@ export default function OrdersPage() {
     return () => clearTimeout(t);
   }, [query]);
 
-  const loadOrders = useCallback(async (targetPage = page) => {
-    try {
-      const qs = new URLSearchParams();
-      if (debouncedQuery.trim()) qs.set('q', debouncedQuery.trim());
-      if (statusFilter !== 'all') qs.set('status', statusFilter);
-      qs.set('page', String(targetPage));
-      qs.set('limit', '20');
-      const res = await api.get<{ items?: Order[]; page?: number; pages?: number; total?: number }>(`/api/orders?${qs.toString()}`);
-      setOrders(res.items || []);
-      setPage(res.page || 1);
-      setPages(res.pages || 1);
-      setTotal(res.total || 0);
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'تعذر تحميل الطلبات');
-    }
-  }, [debouncedQuery, statusFilter, page]);
+  const loadOrders = useCallback(
+    async (targetPage = page) => {
+      try {
+        const qs = new URLSearchParams();
+        if (debouncedQuery.trim()) qs.set('q', debouncedQuery.trim());
+        if (statusFilter !== 'all') qs.set('status', statusFilter);
+        qs.set('page', String(targetPage));
+        qs.set('limit', '12');
+        const res = await api.get<{ items?: Order[]; page?: number; pages?: number; total?: number }>(
+          `/api/orders?${qs.toString()}`
+        );
+        setOrders(res.items || []);
+        setPage(res.page || 1);
+        setPages(res.pages || 1);
+        setTotal(res.total || 0);
+      } catch (err) {
+        setError(err instanceof ApiError ? err.message : 'تعذر تحميل الطلبات');
+      }
+    },
+    [debouncedQuery, statusFilter, page]
+  );
 
   useEffect(() => {
     if (boot?.me) void loadOrders(page);
   }, [boot?.me, loadOrders, page]);
 
-  const availableProducts = (boot?.products || []).filter((p) => p.markets.includes(newOrder.market) && p.stock > 0);
+  const availableProducts = (boot?.products || []).filter(
+    (p) => p.markets.includes(newOrder.market) && p.stock > 0
+  );
 
   function openCreateModal() {
     const prods = boot?.products || [];
@@ -112,7 +131,15 @@ export default function OrdersPage() {
         items: orderItems
       });
       setShowCreate(false);
-      setNewOrder({ market: 'a', customer: '', phone: '', gov: 'القاهرة', address: '', pay: 'الدفع عند الاستلام', courier: 'بوسطة' });
+      setNewOrder({
+        market: 'a',
+        customer: '',
+        phone: '',
+        gov: 'القاهرة',
+        address: '',
+        pay: 'عند الاستلام',
+        courier: 'بوسطة'
+      });
       setNotice('تم إنشاء الطلب وخصم المخزون بنجاح ✓');
       await Promise.all([loadOrders(1), reloadBoot()]);
     } catch (err) {
@@ -172,12 +199,19 @@ export default function OrdersPage() {
     setError('');
     setNotice('');
     try {
-      const res = await api.post<{ awbNumber?: string; awb?: string; message?: string }>(`/api/orders/${id}/awb/create`, { courier });
+      const res = await api.post<{ awbNumber?: string; awb?: string; message?: string }>(
+        `/api/orders/${id}/awb/create`,
+        { courier }
+      );
       const code = res.awbNumber || res.awb;
       setNotice(res.message || `تم إصدار بوليصة الشحن بنجاح${code ? ` (${code})` : ''}`);
       await loadOrders(page);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'تعذر إصدار بوليصة الشحن — تأكد من ربط شركة الشحن في صفحة التكاملات');
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : 'تعذر إصدار بوليصة الشحن — تأكد من ربط شركة الشحن في صفحة التكاملات'
+      );
     }
   }
 
@@ -185,7 +219,10 @@ export default function OrdersPage() {
     setError('');
     setNotice('');
     try {
-      const res = await api.post<{ status?: string; courierStatus?: string }>(`/api/orders/${id}/awb/track`, {});
+      const res = await api.post<{ status?: string; courierStatus?: string }>(
+        `/api/orders/${id}/awb/track`,
+        {}
+      );
       setNotice(`حالة الشحنة المحدّثة: ${res.courierStatus || res.status || 'تم التحديث'}`);
       await loadOrders(page);
     } catch (err) {
@@ -193,175 +230,216 @@ export default function OrdersPage() {
     }
   }
 
+  const pendingAwbCount = orders.filter((o) => o.status === 0).length;
+  const startIdx = total === 0 ? 0 : (page - 1) * 12 + 1;
+  const endIdx = Math.min(total, page * 12);
+
   return (
-    <AppShell title="الطلبات والفواتير" subtitle="إنشاء الطلبات، فواتير QR، بوالص AWB، المرتجعات، ورسائل واتساب الذكية" user={boot?.me}>
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <div className="flex gap-2 flex-1 max-w-md">
-          <input
-            className="of-input"
-            placeholder="ابحث برقم الطلب أو اسم العميل أو الهاتف..."
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={openCreateModal}
-            className="rounded-xl bg-[#0C5CA4] px-4 py-2 text-xs font-bold text-white"
-          >
-            + إنشاء طلب جديد
+    <AppShell
+      title="الطلبات والفواتير"
+      subtitle="آخر مزامنة مع أمازون ونون وجوميا: منذ ٣ دقائق · إدارة الشحن، فواتير QR، وبوالص AWB"
+      pageIcon="orders"
+      user={boot?.me}
+      plan={boot?.plan}
+      counts={boot?.counts}
+    >
+      {notice && (
+        <div className="mb-4 rounded-[14px] border border-[var(--success)]/25 bg-[var(--success-soft)] px-4 py-3 text-xs font-bold text-[var(--success)] flex items-center justify-between gap-2">
+          <span>{notice}</span>
+          <button type="button" onClick={() => setNotice('')} className="cursor-pointer opacity-70 hover:opacity-100">
+            <Icon name="x" size={14} />
           </button>
-          <a
-            href="/api/orders/export.csv"
-            className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-bold hover:bg-[var(--surface-alt)]"
-          >
-            📥 تصدير CSV
-          </a>
         </div>
-      </div>
-
-      <div className="flex flex-wrap gap-1.5 mb-5">
-        {STATUS_TABS.map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            onClick={() => { setStatusFilter(t.key); setPage(1); }}
-            className={`rounded-xl px-3 py-1.5 text-xs font-bold ${
-              statusFilter === t.key ? 'bg-[#0C5CA4] text-white' : 'border border-[var(--border)] bg-[var(--surface)]'
-            }`}
-          >
-            {t.label}
+      )}
+      {error && (
+        <div className="mb-4 rounded-[14px] border border-[var(--danger)]/25 bg-[var(--danger-soft)] px-4 py-3 text-xs font-bold text-[var(--danger)] flex items-center justify-between gap-2">
+          <span>{error}</span>
+          <button type="button" onClick={() => setError('')} className="cursor-pointer opacity-70 hover:opacity-100">
+            <Icon name="x" size={14} />
           </button>
-        ))}
-        <span className="mr-auto self-center text-xs text-[var(--muted)]">الإجمالي: {total} طلب</span>
-      </div>
+        </div>
+      )}
 
-      {notice && <p className="mb-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 p-3 text-sm font-bold text-emerald-700 dark:text-emerald-300">{notice}</p>}
-      {error && <p className="mb-4 rounded-xl bg-rose-50 dark:bg-rose-950/30 p-3 text-sm font-bold text-[var(--danger)]">{error}</p>}
-
+      {/* Create Order Drawer Card */}
       {showCreate && (
-        <form onSubmit={submitCreateOrder} className="of-card p-5 mb-5 space-y-4 border-[#0C5CA4]/40">
-          <div className="flex items-center justify-between">
-            <strong className="text-sm">إنشاء طلب يدوي جديد</strong>
-            <button type="button" onClick={() => setShowCreate(false)} className="text-xs font-bold">إغلاق ✕</button>
+        <form onSubmit={submitCreateOrder} className="of-card p-6 mb-5 space-y-4 border-[var(--primary)]/35">
+          <div className="flex items-center justify-between pb-3 border-b border-[var(--border)]">
+            <h2 className="font-display font-extrabold text-[16px]">إنشاء طلب يدوي جديد</h2>
+            <button type="button" onClick={() => setShowCreate(false)} className="of-btn of-btn-secondary of-btn-xs">
+              <Icon name="x" size={14} />
+              <span>إغلاق</span>
+            </button>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
             <div>
-              <label className="text-xs font-bold block mb-1">المنصة</label>
-              <select className="of-input" value={newOrder.market} onChange={(e) => setNewOrder((p) => ({ ...p, market: e.target.value }))}>
-                {Object.entries(MARKET_NAMES).map(([k, label]) => (
-                  <option key={k} value={k}>{label}</option>
+              <label className="text-xs font-bold block mb-1.5 text-[var(--ink-secondary)]">المنصة</label>
+              <select
+                className="of-input"
+                value={newOrder.market}
+                onChange={(e) => setNewOrder((s) => ({ ...s, market: e.target.value }))}
+              >
+                {Object.entries(MARKET_NAMES).map(([k, v]) => (
+                  <option key={k} value={k}>{v}</option>
                 ))}
               </select>
             </div>
             <div>
-              <label className="text-xs font-bold block mb-1">اسم العميل</label>
-              <input className="of-input" value={newOrder.customer} onChange={(e) => setNewOrder((p) => ({ ...p, customer: e.target.value }))} required />
+              <label className="text-xs font-bold block mb-1.5 text-[var(--ink-secondary)]">اسم العميل</label>
+              <input
+                className="of-input"
+                value={newOrder.customer}
+                onChange={(e) => setNewOrder((s) => ({ ...s, customer: e.target.value }))}
+                placeholder="مثال: أحمد محمد علي"
+                required
+              />
             </div>
             <div>
-              <label className="text-xs font-bold block mb-1">الموبايل</label>
-              <input className="of-input" dir="ltr" placeholder="010xxxxxxxx" value={newOrder.phone} onChange={(e) => setNewOrder((p) => ({ ...p, phone: e.target.value }))} />
+              <label className="text-xs font-bold block mb-1.5 text-[var(--ink-secondary)]">رقم الهاتف</label>
+              <input
+                className="of-input font-mono-num"
+                dir="ltr"
+                value={newOrder.phone}
+                onChange={(e) => setNewOrder((s) => ({ ...s, phone: e.target.value }))}
+                placeholder="010xxxxxxxx"
+              />
             </div>
             <div>
-              <label className="text-xs font-bold block mb-1">المحافظة</label>
-              <select className="of-input" value={newOrder.gov} onChange={(e) => setNewOrder((p) => ({ ...p, gov: e.target.value }))}>
-                {GOV_OPTIONS.map((g) => <option key={g} value={g}>{g}</option>)}
+              <label className="text-xs font-bold block mb-1.5 text-[var(--ink-secondary)]">المحافظة</label>
+              <select
+                className="of-input"
+                value={newOrder.gov}
+                onChange={(e) => setNewOrder((s) => ({ ...s, gov: e.target.value }))}
+              >
+                {GOV_OPTIONS.map((g) => (
+                  <option key={g} value={g}>{g}</option>
+                ))}
               </select>
             </div>
             <div>
-              <label className="text-xs font-bold block mb-1">طريقة الدفع</label>
-              <select className="of-input" value={newOrder.pay} onChange={(e) => setNewOrder((p) => ({ ...p, pay: e.target.value }))}>
-                {PAYMENT_OPTIONS.map((p) => <option key={p} value={p}>{p}</option>)}
+              <label className="text-xs font-bold block mb-1.5 text-[var(--ink-secondary)]">طريقة الدفع</label>
+              <select
+                className="of-input"
+                value={newOrder.pay}
+                onChange={(e) => setNewOrder((s) => ({ ...s, pay: e.target.value }))}
+              >
+                {PAYMENT_OPTIONS.map((p) => (
+                  <option key={p} value={p}>{p}</option>
+                ))}
               </select>
             </div>
             <div>
-              <label className="text-xs font-bold block mb-1">شركة الشحن</label>
-              <select className="of-input" value={newOrder.courier} onChange={(e) => setNewOrder((p) => ({ ...p, courier: e.target.value }))}>
-                {COURIER_OPTIONS.map((c) => <option key={c} value={c}>{c}</option>)}
+              <label className="text-xs font-bold block mb-1.5 text-[var(--ink-secondary)]">شركة الشحن</label>
+              <select
+                className="of-input"
+                value={newOrder.courier}
+                onChange={(e) => setNewOrder((s) => ({ ...s, courier: e.target.value }))}
+              >
+                {COURIER_OPTIONS.map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
               </select>
             </div>
-          </div>
-          <div>
-            <label className="text-xs font-bold block mb-1">العنوان التفصيلي</label>
-            <input className="of-input" value={newOrder.address} onChange={(e) => setNewOrder((p) => ({ ...p, address: e.target.value }))} placeholder="الحي، الشارع، رقم العمارة" />
+            <div className="md:col-span-3">
+              <label className="text-xs font-bold block mb-1.5 text-[var(--ink-secondary)]">العنوان التفصيلي</label>
+              <input
+                className="of-input"
+                value={newOrder.address}
+                onChange={(e) => setNewOrder((s) => ({ ...s, address: e.target.value }))}
+                placeholder="الشارع، رقم العمارة، الدور..."
+              />
+            </div>
           </div>
 
-          <div className="space-y-2 pt-2 border-t border-[var(--border)]">
+          <div className="space-y-2.5 pt-2">
             <div className="flex items-center justify-between">
-              <strong className="text-xs">المنتجات (متاحة على {MARKET_NAMES[newOrder.market]})</strong>
+              <span className="text-xs font-extrabold text-[var(--ink)]">منتجات الطلب</span>
               <button
                 type="button"
                 onClick={() => {
-                  const first = availableProducts[0] || (boot?.products || [])[0];
+                  const first = availableProducts[0] || boot?.products?.[0];
                   if (first) setOrderItems((prev) => [...prev, { productId: first.id, qty: 1 }]);
                 }}
-                className="text-xs font-bold text-[var(--primary)]"
+                className="of-btn of-btn-secondary of-btn-xs"
               >
-                + إضافة سطر منتج
+                <Icon name="plus" size={13} />
+                <span>إضافة صنف</span>
               </button>
             </div>
             {orderItems.map((it, idx) => (
-              <div key={idx} className="flex flex-wrap gap-2 items-center">
+              <div key={idx} className="grid grid-cols-12 gap-2 items-center">
                 <select
-                  className="of-input flex-1"
+                  className="of-input col-span-8"
                   value={it.productId}
-                  onChange={(e) => {
-                    const pid = Number(e.target.value);
-                    setOrderItems((prev) => prev.map((x, i) => (i === idx ? { ...x, productId: pid } : x)));
-                  }}
+                  onChange={(e) =>
+                    setOrderItems((prev) =>
+                      prev.map((row, i) => (i === idx ? { ...row, productId: Number(e.target.value) } : row))
+                    )
+                  }
                 >
-                  {(availableProducts.length ? availableProducts : boot?.products || []).map((p) => (
+                  {(boot?.products || []).map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.name} — {fmtEGP(p.price)} (متاح {p.stock})
+                      {p.name} ({fmtEGP(p.price)} — متوفر: {fmtNum(p.stock)})
                     </option>
                   ))}
                 </select>
                 <input
                   type="number"
                   min={1}
-                  max={999}
-                  className="of-input w-24 font-mono-num"
+                  className="of-input col-span-2 text-center"
                   value={it.qty}
-                  onChange={(e) => {
-                    const qty = Math.max(1, Number(e.target.value) || 1);
-                    setOrderItems((prev) => prev.map((x, i) => (i === idx ? { ...x, qty } : x)));
-                  }}
+                  onChange={(e) =>
+                    setOrderItems((prev) =>
+                      prev.map((row, i) => (i === idx ? { ...row, qty: Math.max(1, Number(e.target.value)) } : row))
+                    )
+                  }
                 />
-                {orderItems.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => setOrderItems((prev) => prev.filter((_, i) => i !== idx))}
-                    className="rounded-lg border border-rose-500/40 px-2.5 py-2 text-xs font-bold text-rose-600"
-                  >
-                    حذف
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => setOrderItems((prev) => prev.filter((_, i) => i !== idx))}
+                  className="of-btn of-btn-danger-soft of-btn-sm col-span-2"
+                >
+                  حذف
+                </button>
               </div>
             ))}
           </div>
 
-          <button type="submit" className="rounded-xl bg-[#0C5CA4] px-5 py-2.5 text-xs font-bold text-white">
-            حفظ الطلب وخصم المخزون
-          </button>
+          <div className="flex justify-end gap-2 pt-2">
+            <button type="button" onClick={() => setShowCreate(false)} className="of-btn of-btn-secondary of-btn-sm">
+              إلغاء
+            </button>
+            <button type="submit" className="of-btn of-btn-accent of-btn-sm">
+              <Icon name="check" size={15} />
+              <span>تأكيد وإنشاء الطلب</span>
+            </button>
+          </div>
         </form>
       )}
 
       {waPreview && (
-        <div className="of-card p-4 mb-5 space-y-2 border-emerald-500/40">
+        <div className="of-card p-5 mb-5 space-y-2 border-[var(--success)]/35">
           <div className="flex items-center justify-between">
-            <strong className="text-sm">رسالة واتساب المولّدة للعميل</strong>
-            <button type="button" onClick={() => setWaPreview('')} className="text-xs font-bold">إغلاق</button>
+            <strong className="font-display text-sm flex items-center gap-2 text-[var(--success)]">
+              <Icon name="message" size={16} />
+              <span>رسالة واتساب المولّدة للعميل</span>
+            </strong>
+            <button type="button" onClick={() => setWaPreview('')} className="of-btn of-btn-secondary of-btn-xs">
+              إغلاق
+            </button>
           </div>
-          <p className="text-sm whitespace-pre-wrap">{waPreview}</p>
+          <p className="text-sm whitespace-pre-wrap text-[var(--ink-secondary)] leading-relaxed">{waPreview}</p>
         </div>
       )}
 
       {cancelOrder && (
-        <form onSubmit={submitCancel} className="of-card p-5 mb-5 space-y-3 border-rose-500/40">
+        <form onSubmit={submitCancel} className="of-card p-5 mb-5 space-y-3 border-[var(--danger)]/35">
           <div className="flex items-center justify-between">
-            <strong className="text-sm">إلغاء الطلب #{cancelOrder.no} ({cancelOrder.customer})</strong>
-            <button type="button" onClick={() => setCancelOrder(null)} className="text-xs font-bold">إغلاق</button>
+            <strong className="font-display text-sm text-[var(--danger)]">
+              إلغاء الطلب {fmtOrderNo(cancelOrder.no)} ({cancelOrder.customer})
+            </strong>
+            <button type="button" onClick={() => setCancelOrder(null)} className="of-btn of-btn-secondary of-btn-xs">
+              إغلاق
+            </button>
           </div>
           <input
             className="of-input"
@@ -370,17 +448,21 @@ export default function OrdersPage() {
             onChange={(e) => setCancelReason(e.target.value)}
             required
           />
-          <button type="submit" className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white">
+          <button type="submit" className="of-btn of-btn-danger of-btn-sm">
             تأكيد الإلغاء واستعادة المخزون
           </button>
         </form>
       )}
 
       {returnOrder && (
-        <form onSubmit={submitReturn} className="of-card p-5 mb-5 space-y-3 border-amber-500/40">
+        <form onSubmit={submitReturn} className="of-card p-5 mb-5 space-y-3 border-[var(--warn)]/35">
           <div className="flex items-center justify-between">
-            <strong className="text-sm">تسجيل مرتجع للطلب #{returnOrder.no} ({returnOrder.customer})</strong>
-            <button type="button" onClick={() => setReturnOrder(null)} className="text-xs font-bold">إغلاق</button>
+            <strong className="font-display text-sm text-[var(--warn)]">
+              تسجيل مرتجع للطلب {fmtOrderNo(returnOrder.no)} ({returnOrder.customer})
+            </strong>
+            <button type="button" onClick={() => setReturnOrder(null)} className="of-btn of-btn-secondary of-btn-xs">
+              إغلاق
+            </button>
           </div>
           <input
             className="of-input"
@@ -389,170 +471,268 @@ export default function OrdersPage() {
             onChange={(e) => setReturnReason(e.target.value)}
             required
           />
-          <button type="submit" className="rounded-xl bg-amber-600 px-4 py-2 text-xs font-bold text-white">
+          <button type="submit" className="of-btn of-btn-primary of-btn-sm">
             تسجيل المرتجع واستعادة المخزون
           </button>
         </form>
       )}
 
-      <div className="of-card overflow-x-auto">
-        <table className="w-full text-sm text-right">
-          <thead className="border-b border-[var(--border)] bg-[var(--surface-alt)] text-xs">
-            <tr>
-              <th className="p-3">الطلب</th>
-              <th className="p-3">السوق</th>
-              <th className="p-3">العميل والشحن</th>
-              <th className="p-3">الإجمالي</th>
-              <th className="p-3">الحالة</th>
-              <th className="p-3">إجراءات</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[var(--border)]">
-            {orders.map((o) => {
-              const st = ORDER_STATUS_LABELS[o.status] || ORDER_STATUS_LABELS[0];
-              const awbCode = o.awbNumber || o.awb;
-              return (
-                <tr key={o.id}>
-                  <td className="p-3 font-mono-num font-bold">
-                    #{o.no}
-                    <div className="text-[11px] font-normal text-[var(--muted)]">{fmtDate(o.createdAt)}</div>
-                  </td>
-                  <td className="p-3">
-                    <div>{MARKET_NAMES[o.market] || o.market}</div>
-                    {o.fulfillmentChannel && <div className="text-[10px] text-[var(--muted)]">{o.fulfillmentChannel}</div>}
-                  </td>
-                  <td className="p-3">
-                    <div className="font-bold">{o.customer}</div>
-                    <div className="text-xs text-[var(--muted)]">{o.gov} · {o.courier}</div>
-                    {awbCode && (
-                      <div className="text-[11px] font-mono-num text-[var(--primary)]" dir="ltr">
-                        AWB: {awbCode}{o.courierStatus ? ` (${o.courierStatus})` : ''}
-                      </div>
-                    )}
-                  </td>
-                  <td className="p-3 font-mono-num font-bold">
-                    {fmtEGP(o.total)}
-                    {o.costEstimated && <div className="text-[10px] font-normal text-amber-600">تكلفة تقديرية</div>}
-                  </td>
-                  <td className="p-3">
-                    <span className={`inline-block rounded-lg px-2.5 py-1 text-xs font-bold ${st.tone}`}>{st.label}</span>
-                  </td>
-                  <td className="p-3 flex flex-wrap gap-1.5">
-                    {o.status === 0 && (
-                      <button
-                        type="button"
-                        onClick={() => void advanceStatus(o.id, 1)}
-                        className="rounded-lg border border-[var(--border)] px-2.5 py-1 text-xs font-bold"
-                      >
-                        شحن
-                      </button>
-                    )}
-                    {o.status === 1 && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => void advanceStatus(o.id, 2)}
-                          className="rounded-lg border border-emerald-500/40 px-2.5 py-1 text-xs font-bold text-emerald-700"
-                        >
-                          تسليم
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => { setReturnOrder(o); setReturnReason(''); }}
-                          className="rounded-lg border border-amber-500/40 px-2.5 py-1 text-xs font-bold text-amber-700"
-                        >
-                          مرتجع
-                        </button>
-                      </>
-                    )}
-                    {o.status === 2 && (
-                      <button
-                        type="button"
-                        onClick={() => { setReturnOrder(o); setReturnReason(''); }}
-                        className="rounded-lg border border-amber-500/40 px-2.5 py-1 text-xs font-bold text-amber-700"
-                      >
-                        تسجيل مرتجع
-                      </button>
-                    )}
-                    {o.status === 0 && (
-                      <button
-                        type="button"
-                        onClick={() => { setCancelOrder(o); setCancelReason(''); }}
-                        className="rounded-lg border border-rose-500/40 px-2.5 py-1 text-xs font-bold text-rose-600"
-                      >
-                        إلغاء
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => void generateWhatsApp(o.id)}
-                      className="rounded-lg border border-[var(--border)] px-2.5 py-1 text-xs font-bold"
-                    >
-                      واتساب ذكي
-                    </button>
-                    <a
-                      href={`/api/orders/${o.id}/invoice`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="rounded-lg border border-[var(--border)] px-2.5 py-1 text-xs font-bold"
-                    >
-                      فاتورة QR
-                    </a>
-                    <a
-                      href={`/api/orders/awb?ids=${o.id}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="rounded-lg border border-[var(--border)] px-2.5 py-1 text-xs font-bold"
-                    >
-                      بوليصة AWB
-                    </a>
-                    {!awbCode && o.status === 0 && (
-                      <button
-                        type="button"
-                        onClick={() => void createCourierAwb(o.id, courierKeyOf(o.courier))}
-                        className="rounded-lg bg-[#0C5CA4] px-2.5 py-1 text-xs font-bold text-white"
-                      >
-                        إصدار AWB
-                      </button>
-                    )}
-                    {awbCode && (
-                      <button
-                        type="button"
-                        onClick={() => void trackCourierAwb(o.id)}
-                        className="rounded-lg border border-[var(--border)] px-2.5 py-1 text-xs font-bold"
-                      >
-                        تتبع الشحنة
-                      </button>
-                    )}
+      {/* Main Orders Card (matching 02-orders.png) */}
+      <section className="of-card overflow-hidden">
+        <div className="p-5 sm:p-6 space-y-4 border-b border-[var(--border)]">
+          {/* Top Filter Pills & Left Action Buttons */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              {STATUS_TABS.map((t) => (
+                <button
+                  key={t.key}
+                  type="button"
+                  onClick={() => {
+                    setStatusFilter(t.key);
+                    setPage(1);
+                  }}
+                  className={`of-pill ${statusFilter === t.key ? 'of-pill-active' : ''}`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" onClick={openCreateModal} className="of-btn of-btn-accent of-btn-sm">
+                <Icon name="plus" size={15} />
+                <span>طلب جديد</span>
+              </button>
+              <a
+                href="/api/orders/awb"
+                target="_blank"
+                rel="noreferrer"
+                className="of-btn of-btn-secondary of-btn-sm"
+              >
+                <Icon name="printer" size={15} />
+                <span>بوالص الشحن ({fmtNum(pendingAwbCount)})</span>
+              </a>
+              <a href="/api/orders/export.csv" className="of-btn of-btn-secondary of-btn-sm">
+                <Icon name="download" size={15} />
+                <span>تصدير CSV</span>
+              </a>
+            </div>
+          </div>
+
+          {/* Search Bar */}
+          <div className="relative max-w-sm">
+            <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--muted)]">
+              <Icon name="search" size={16} />
+            </span>
+            <input
+              className="of-input pr-10"
+              placeholder="ابحث برقم الطلب أو العميل..."
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </div>
+        </div>
+
+        {/* 9-Column Orders Table */}
+        <div className="overflow-x-auto">
+          <table className="of-table">
+            <thead>
+              <tr>
+                <th>رقم الطلب</th>
+                <th>السوق</th>
+                <th>العميل / المنتجات</th>
+                <th>المحافظة</th>
+                <th>الدفع / الشحن</th>
+                <th>الإجمالي</th>
+                <th>حالة الشحن</th>
+                <th>الاعتماد</th>
+                <th>إجراءات</th>
+              </tr>
+            </thead>
+            <tbody>
+              {orders.length === 0 ? (
+                <tr>
+                  <td colSpan={9} className="py-10 text-center text-xs text-[var(--muted)]">
+                    لا توجد طلبات مطابقة للتصفية الحالية.
                   </td>
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-
-      {pages > 1 && (
-        <div className="flex items-center justify-center gap-2 mt-5">
-          <button
-            type="button"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            className="rounded-xl border border-[var(--border)] px-3 py-1.5 text-xs font-bold disabled:opacity-40"
-          >
-            السابق
-          </button>
-          <span className="text-xs font-bold font-mono-num">صفحة {page} من {pages}</span>
-          <button
-            type="button"
-            disabled={page >= pages}
-            onClick={() => setPage((p) => Math.min(pages, p + 1))}
-            className="rounded-xl border border-[var(--border)] px-3 py-1.5 text-xs font-bold disabled:opacity-40"
-          >
-            التالي
-          </button>
+              ) : (
+                orders.map((o) => {
+                  const st = ORDER_STATUS_LABELS[o.status] || ORDER_STATUS_LABELS[0];
+                  const appr = approvalMeta(o.approvalStatus || 'approved');
+                  const awbCode = o.awbNumber || o.awb;
+                  return (
+                    <tr key={o.id}>
+                      <td className="whitespace-nowrap">
+                        <div className="num-display font-extrabold text-[var(--ink)]">{fmtOrderNo(o.no)}</div>
+                        <div className="text-[11px] text-[var(--muted)] mt-0.5">{fmtDate(o.createdAt)}</div>
+                      </td>
+                      <td>
+                        <MarketChip market={o.market} />
+                      </td>
+                      <td className="min-w-[200px] max-w-[260px]">
+                        <div className="font-bold text-[var(--ink)]">{o.customer}</div>
+                        {o.phone && (
+                          <div className="text-[11.5px] font-mono-num text-[var(--muted)]" dir="ltr">
+                            {o.phone}
+                          </div>
+                        )}
+                        {o.items && (
+                          <div className="text-[11.5px] text-[var(--muted)] truncate mt-0.5" title={o.items}>
+                            {o.items}
+                          </div>
+                        )}
+                        {awbCode && (
+                          <div className="text-[11px] font-mono-num text-[var(--primary)] mt-0.5" dir="ltr">
+                            AWB: {awbCode}
+                            {o.courierStatus ? ` (${o.courierStatus})` : ''}
+                          </div>
+                        )}
+                      </td>
+                      <td className="text-[var(--ink-secondary)] font-semibold whitespace-nowrap">{o.gov}</td>
+                      <td className="whitespace-nowrap">
+                        <div className="text-[12.5px] font-bold text-[var(--ink)]">
+                          {o.pay === 'الدفع عند الاستلام' ? 'عند الاستلام' : o.pay}
+                        </div>
+                        <div className="text-[11.5px] text-[var(--muted)]">{o.courier}</div>
+                      </td>
+                      <td className="whitespace-nowrap">
+                        <div className="num-display font-extrabold text-[var(--ink)]">{fmtEGP(o.total)}</div>
+                        {o.costEstimated && (
+                          <div className="text-[10.5px] font-bold text-[var(--warn)]">تكلفة تقديرية</div>
+                        )}
+                      </td>
+                      <td className="whitespace-nowrap">
+                        <span className={st.badgeClass}>{st.label}</span>
+                      </td>
+                      <td className="whitespace-nowrap">
+                        <span className={appr.badgeClass}>{appr.label}</span>
+                      </td>
+                      <td>
+                        <div className="flex flex-wrap items-center gap-1.5 min-w-[168px]">
+                          {o.status === 0 && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => void advanceStatus(o.id, 1)}
+                                className="of-btn of-btn-secondary of-btn-xs"
+                              >
+                                تم الشحن
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setCancelOrder(o);
+                                  setCancelReason('');
+                                }}
+                                className="of-btn of-btn-danger-soft of-btn-xs"
+                              >
+                                إلغاء
+                              </button>
+                            </>
+                          )}
+                          {o.status === 1 && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => void advanceStatus(o.id, 2)}
+                                className="of-btn of-btn-secondary of-btn-xs"
+                              >
+                                تم التسليم
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setReturnOrder(o);
+                                  setReturnReason('');
+                                }}
+                                className="of-btn of-btn-secondary of-btn-xs"
+                              >
+                                مرتجع
+                              </button>
+                            </>
+                          )}
+                          <a
+                            href={`/api/orders/${o.id}/invoice`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="of-btn of-btn-secondary of-btn-xs"
+                            title="عرض الفاتورة الضريبية QR"
+                          >
+                            فاتورة
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => void generateWhatsApp(o.id)}
+                            className="inline-flex h-[30px] w-[30px] items-center justify-center rounded-[8px] border border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--primary)] hover:border-[var(--border-strong)] cursor-pointer"
+                            title="رسالة واتساب ذكية"
+                            aria-label="رسالة واتساب ذكية"
+                          >
+                            <Icon name="message" size={14} />
+                          </button>
+                          {!awbCode && o.status === 0 && (
+                            <button
+                              type="button"
+                              onClick={() => void createCourierAwb(o.id, courierKeyOf(o.courier))}
+                              className="inline-flex h-[30px] w-[30px] items-center justify-center rounded-[8px] border border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--primary)] hover:border-[var(--border-strong)] cursor-pointer"
+                              title="إصدار بوليصة API"
+                              aria-label="إصدار بوليصة API"
+                            >
+                              <Icon name="truck" size={14} />
+                            </button>
+                          )}
+                          {awbCode && (
+                            <button
+                              type="button"
+                              onClick={() => void trackCourierAwb(o.id)}
+                              className="of-btn of-btn-secondary of-btn-xs"
+                            >
+                              تتبع
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
         </div>
-      )}
+
+        {/* Pagination Footer */}
+        <div className="px-6 py-4 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-3">
+          <div className="text-xs font-semibold text-[var(--muted)]">
+            عرض {fmtNum(startIdx)}–{fmtNum(endIdx)} من {fmtNum(total)} طلب
+          </div>
+          <div className="flex items-center gap-1.5">
+            {Array.from({ length: Math.min(pages, 5) }, (_, idx) => idx + 1).map((p) => (
+              <button
+                key={p}
+                type="button"
+                onClick={() => setPage(p)}
+                className={`h-8 min-w-8 rounded-[9px] px-2.5 text-xs font-bold border transition-colors cursor-pointer ${
+                  page === p
+                    ? 'border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--primary)]'
+                    : 'border-[var(--border)] bg-[var(--surface)] text-[var(--ink-secondary)] hover:bg-[var(--surface-alt)]'
+                }`}
+              >
+                {fmtNum(p)}
+              </button>
+            ))}
+            {pages > 1 && (
+              <button
+                type="button"
+                disabled={page >= pages}
+                onClick={() => setPage((p) => Math.min(pages, p + 1))}
+                className="of-btn of-btn-secondary of-btn-xs"
+              >
+                التالي
+              </button>
+            )}
+          </div>
+        </div>
+      </section>
     </AppShell>
   );
 }

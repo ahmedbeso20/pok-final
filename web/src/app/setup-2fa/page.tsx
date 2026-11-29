@@ -117,7 +117,7 @@ export default function Setup2faPage() {
               <button
                 type="button"
                 onClick={finish}
-                className="flex-1 rounded-xl bg-[#0C5CA4] py-2.5 text-xs font-bold text-white"
+                className="flex-1 rounded-xl bg-[#0B57A4] py-2.5 text-xs font-bold text-white"
               >
                 حفظتها — دخول للوحة التحكم
               </button>

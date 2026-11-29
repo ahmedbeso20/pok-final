@@ -543,7 +543,7 @@ export default function IntegrationsPage() {
   }
 
   return (
-    <AppShell title="ربط المنصات وشركات الشحن" subtitle="أمازون، نون، جوميا، ترينديول، كنز + بوسطة وأرامكس ومايلرز بتشفير AES-256-GCM" user={boot?.me}>
+    <AppShell title="ربط المنصات وشركات الشحن" subtitle="أمازون، نون، جوميا، ترينديول، كنز + بوسطة وأرامكس ومايلرز بتشفير AES-256-GCM" pageIcon="integrations" user={boot?.me} plan={boot?.plan} counts={boot?.counts}>
       {notice && <p className="mb-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 p-3 text-sm font-bold text-emerald-700 dark:text-emerald-300">{notice}</p>}
       {error && <p className="mb-4 rounded-xl bg-rose-50 dark:bg-rose-950/30 p-3 text-sm font-bold text-[var(--danger)]">{error}</p>}
 
@@ -564,7 +564,7 @@ export default function IntegrationsPage() {
                 type="button"
                 disabled={busyKey === 'amz-oauth'}
                 onClick={() => void startAmazonOauth()}
-                className="rounded-lg border border-[#0C5CA4]/40 px-2.5 py-1 text-[11px] font-bold text-[var(--primary)] hover:bg-[#0C5CA4]/10 disabled:opacity-60"
+                className="rounded-lg border border-[#0B57A4]/40 px-2.5 py-1 text-[11px] font-bold text-[var(--primary)] hover:bg-[#0B57A4]/10 disabled:opacity-60"
               >
                 ربط أمازون بنقرة (OAuth)
               </button>
@@ -576,7 +576,7 @@ export default function IntegrationsPage() {
               <div
                 key={m.key}
                 className={`rounded-xl border p-4 space-y-1.5 ${
-                  selected === m.key ? 'border-[#0C5CA4] bg-[var(--surface-alt)]/40' : 'border-[var(--border)]'
+                  selected === m.key ? 'border-[#0B57A4] bg-[var(--surface-alt)]/40' : 'border-[var(--border)]'
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -616,7 +616,7 @@ export default function IntegrationsPage() {
                           type="button"
                           disabled={busyKey === `sync-${m.key}`}
                           onClick={() => void syncMarket(m.key)}
-                          className="rounded-lg bg-[#0C5CA4] px-3 py-1.5 text-xs font-bold text-white disabled:opacity-60"
+                          className="rounded-lg bg-[#0B57A4] px-3 py-1.5 text-xs font-bold text-white disabled:opacity-60"
                         >
                           {busyKey === `sync-${m.key}` ? '...' : 'مزامنة'}
                         </button>
@@ -700,7 +700,7 @@ export default function IntegrationsPage() {
             <button
               type="submit"
               disabled={busyKey === `save-market-${selected}`}
-              className="flex-1 rounded-xl bg-[#0C5CA4] py-3 text-sm font-bold text-white disabled:opacity-60"
+              className="flex-1 rounded-xl bg-[#0B57A4] py-3 text-sm font-bold text-white disabled:opacity-60"
             >
               {busyKey === `save-market-${selected}` ? 'جارٍ الحفظ والاختبار وسحب البيانات...' : '⚡ حفظ واختبار وسحب البيانات فورًا'}
             </button>
@@ -725,7 +725,7 @@ export default function IntegrationsPage() {
               <div
                 key={cs.key}
                 className={`rounded-xl border p-4 space-y-1.5 ${
-                  selectedCourier === cs.key ? 'border-[#0C5CA4] bg-[var(--surface-alt)]/40' : 'border-[var(--border)]'
+                  selectedCourier === cs.key ? 'border-[#0B57A4] bg-[var(--surface-alt)]/40' : 'border-[var(--border)]'
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -749,7 +749,7 @@ export default function IntegrationsPage() {
                           type="button"
                           disabled={busyKey === `test-courier-${cs.key}`}
                           onClick={() => void testCourier(cs.key)}
-                          className="rounded-lg bg-[#0C5CA4] px-3 py-1.5 text-xs font-bold text-white disabled:opacity-60"
+                          className="rounded-lg bg-[#0B57A4] px-3 py-1.5 text-xs font-bold text-white disabled:opacity-60"
                         >
                           اختبار الاتصال
                         </button>
@@ -813,7 +813,7 @@ export default function IntegrationsPage() {
           <button
             type="submit"
             disabled={busyKey === `save-courier-${selectedCourier}`}
-            className="w-full rounded-xl bg-[#0C5CA4] py-3 text-sm font-bold text-white disabled:opacity-60"
+            className="w-full rounded-xl bg-[#0B57A4] py-3 text-sm font-bold text-white disabled:opacity-60"
           >
             {busyKey === `save-courier-${selectedCourier}` ? 'جارٍ الحفظ والاختبار...' : 'حفظ واختبار مفاتيح الشحن'}
           </button>
@@ -828,7 +828,7 @@ export default function IntegrationsPage() {
               type="button"
               disabled={busyKey === 'outbox'}
               onClick={() => void processOutboxNow()}
-              className="rounded-lg bg-[#0C5CA4] px-3 py-1.5 text-xs font-bold text-white disabled:opacity-60"
+              className="rounded-lg bg-[#0B57A4] px-3 py-1.5 text-xs font-bold text-white disabled:opacity-60"
             >
               تشغيل المزامنة الآن
             </button>

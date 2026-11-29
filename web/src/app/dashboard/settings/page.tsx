@@ -263,7 +263,7 @@ export default function SettingsPage() {
   const deletionRequestedAt = boot?.me?.deletionRequestedAt || boot?.settings?.deletionRequestedAt;
 
   return (
-    <AppShell title="إعدادات المتجر والأمان والخصوصية" subtitle="البيانات الضريبية، 2FA، التوثيق، وقانون حماية البيانات ١٥١/٢٠٢٠" user={boot?.me}>
+    <AppShell title="إعدادات المتجر والأمان والخصوصية" subtitle="البيانات الضريبية، 2FA، التوثيق، وقانون حماية البيانات ١٥١/٢٠٢٠" pageIcon="settings" user={boot?.me} plan={boot?.plan} counts={boot?.counts}>
       {notice && <p className="mb-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 p-3 text-sm font-bold text-emerald-700 dark:text-emerald-300">{notice}</p>}
       {error && <p className="mb-4 rounded-xl bg-rose-50 dark:bg-rose-950/30 p-3 text-sm font-bold text-[var(--danger)]">{error}</p>}
 
@@ -319,7 +319,7 @@ export default function SettingsPage() {
             <label className="text-xs font-bold block">عنوان InstaPay</label>
             <input className="of-input" dir="ltr" value={instaPayHandle} onChange={(e) => setInstaPayHandle(e.target.value)} placeholder="store@instapay" />
           </div>
-          <button type="submit" className="rounded-xl bg-[#0C5CA4] px-6 py-2.5 text-sm font-bold text-white">حفظ التغييرات</button>
+          <button type="submit" className="rounded-xl bg-[#0B57A4] px-6 py-2.5 text-sm font-bold text-white">حفظ التغييرات</button>
         </form>
 
         <section className="of-card p-6 space-y-4">
@@ -328,7 +328,7 @@ export default function SettingsPage() {
             الحالة الحالية: <strong>{boot?.me?.totpEnabled ? 'مفعّلة ✓' : 'غير مفعّلة'}</strong>
           </p>
           {!boot?.me?.totpEnabled && !totpSecret && (
-            <button type="button" onClick={() => void setup2fa()} className="rounded-xl bg-[#0C5CA4] px-5 py-2.5 text-xs font-bold text-white">
+            <button type="button" onClick={() => void setup2fa()} className="rounded-xl bg-[#0B57A4] px-5 py-2.5 text-xs font-bold text-white">
               إعداد المصادقة الثنائية الآن
             </button>
           )}
@@ -391,7 +391,7 @@ export default function SettingsPage() {
               <input dir="ltr" className="of-input font-mono-num" maxLength={6} placeholder="رمز المصادقة الثنائية 2FA (مطلوب)" value={pwTotp} onChange={(e) => setPwTotp(e.target.value)} required />
             )}
             <div className="flex flex-wrap gap-2">
-              <button type="submit" className="rounded-xl bg-[#0C5CA4] px-5 py-2.5 text-xs font-bold text-white">تحديث كلمة المرور</button>
+              <button type="submit" className="rounded-xl bg-[#0B57A4] px-5 py-2.5 text-xs font-bold text-white">تحديث كلمة المرور</button>
               <button type="button" onClick={() => void logoutAll()} className="rounded-xl border border-rose-500/40 px-4 py-2.5 text-xs font-bold text-rose-600">
                 إنهاء جميع الجلسات على كل الأجهزة
               </button>
@@ -415,7 +415,7 @@ export default function SettingsPage() {
                 </button>
                 <form onSubmit={confirmEmailVerify} className="flex gap-2">
                   <input className="of-input" placeholder="أدخل رمز التأكيد المرسل لبريدك" value={emailToken} onChange={(e) => setEmailToken(e.target.value)} required />
-                  <button type="submit" className="rounded-xl bg-[#0C5CA4] px-4 text-xs font-bold text-white shrink-0">تأكيد</button>
+                  <button type="submit" className="rounded-xl bg-[#0B57A4] px-4 text-xs font-bold text-white shrink-0">تأكيد</button>
                 </form>
               </div>
             )}
@@ -435,7 +435,7 @@ export default function SettingsPage() {
                 </button>
                 <form onSubmit={confirmPhoneOtp} className="flex gap-2">
                   <input className="of-input font-mono-num" maxLength={6} placeholder="أدخل رمز SMS المكوّن من 6 أرقام" value={phoneOtp} onChange={(e) => setPhoneOtp(e.target.value)} required />
-                  <button type="submit" className="rounded-xl bg-[#0C5CA4] px-4 text-xs font-bold text-white shrink-0">تأكيد</button>
+                  <button type="submit" className="rounded-xl bg-[#0B57A4] px-4 text-xs font-bold text-white shrink-0">تأكيد</button>
                 </form>
               </div>
             )}
