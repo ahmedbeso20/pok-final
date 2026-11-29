@@ -4968,3 +4968,573 @@ tr.pnl-losing-row td {
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================================
+   OrderFlow v2 Executive Visual System (Obsidian-Navy Rail & FinTech Craft)
+   ========================================================================== */
+
+/* Remove wireframe grid lines from Hero and Auth backdrops */
+.hero::before,
+.auth-stage::before {
+  display: none;
+}
+
+/* --- 1. Executive Obsidian-Navy Sidebar (Merchant, Owner & Moderator) --- */
+.sidebar {
+  background: linear-gradient(180deg, #07172C 0%, #091E38 56%, #0B2544 100%);
+  border-inline-end: 1px solid rgba(56, 189, 248, 0.14);
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.04);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 193, 232, 0.22) transparent;
+}
+
+.sidebar.open {
+  box-shadow: var(--sh-lg);
+}
+
+.sidebar-brand {
+  border-bottom: 1px solid rgba(148, 193, 232, 0.14);
+}
+
+.sidebar .logo,
+.sidebar .logo > span {
+  color: #FFFFFF;
+}
+
+.sidebar .logo .logo-sub {
+  color: #38BDF8;
+}
+
+.sidebar .close-btn,
+.sidebar .mobile-menu-btn {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(148, 193, 232, 0.22);
+  color: #E2EEF9;
+}
+
+.sidebar .nav-sec-label {
+  color: #7D99B8;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  padding: 13px 12px 5px;
+}
+
+.sidebar a.nav-item {
+  position: relative;
+  color: #C7DAEC;
+  border: 1px solid transparent;
+  padding: 9px 12px;
+  border-radius: 12px;
+}
+
+.sidebar a.nav-item .of-ico {
+  color: #7FA0C2;
+}
+
+.sidebar a.nav-item:hover {
+  background: rgba(255, 255, 255, 0.065);
+  color: #FFFFFF;
+}
+
+.sidebar a.nav-item:hover .of-ico {
+  color: #7EE4F5;
+}
+
+.sidebar a.nav-item.on {
+  background: linear-gradient(90deg, rgba(14, 165, 198, 0.12) 0%, rgba(56, 189, 248, 0.22) 100%);
+  border-color: rgba(56, 189, 248, 0.28);
+  color: #FFFFFF;
+  font-weight: 800;
+}
+
+.sidebar a.nav-item.on::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 7px;
+  bottom: 7px;
+  width: 3.5px;
+  border-radius: 99px;
+  background: linear-gradient(180deg, #38BDF8 0%, #22D3EE 100%);
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.72);
+}
+
+.sidebar a.nav-item.on .of-ico {
+  color: #38BDF8;
+}
+
+.sidebar .nav-count {
+  background: rgba(148, 193, 232, 0.14);
+  color: #D7E6F5;
+}
+
+.sidebar a.nav-item.on .nav-count,
+:root[data-theme="dark"] .sidebar a.nav-item.on .nav-count {
+  background: #38BDF8;
+  color: #06182B;
+}
+
+.sidebar .store-quota-card {
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(148, 193, 232, 0.18);
+  border-radius: 16px;
+  color: #F0F6FC;
+  box-shadow: 0 12px 28px -14px rgba(0, 0, 0, 0.5);
+}
+
+.sidebar .store-quota-card b,
+.sidebar .store-quota-card strong {
+  color: #FFFFFF;
+}
+
+.sidebar .store-quota-card .mu {
+  color: #9BB4CE;
+}
+
+.sidebar .store-quota-card .rbac-inline-meta {
+  color: #7EE4F5;
+}
+
+.sidebar .store-quota-card .progress {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.sidebar .store-quota-card .progress > i {
+  background: linear-gradient(90deg, #38BDF8 0%, #22D3EE 100%) !important;
+}
+
+.sidebar .store-quota-card .btn-gh {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(148, 193, 232, 0.24);
+  color: #FFFFFF;
+  box-shadow: none;
+}
+
+.sidebar .store-quota-card .btn-gh:hover:not(:disabled) {
+  background: rgba(56, 189, 248, 0.2);
+  border-color: rgba(56, 189, 248, 0.45);
+  color: #FFFFFF;
+}
+
+/* --- 2. Topbar & Surface Depth Refinement --- */
+.topbar-icon-box {
+  background: linear-gradient(135deg, rgba(11, 87, 164, 0.11) 0%, rgba(14, 165, 198, 0.16) 100%);
+  border: 1px solid color-mix(in srgb, var(--pr) 18%, transparent);
+}
+
+.card {
+  box-shadow: var(--sh-xs);
+}
+
+/* --- 3. Semantic KPI Cards --- */
+.kpi-card {
+  position: relative;
+  overflow: hidden;
+  box-shadow: var(--sh-sm);
+}
+
+.kpi-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--sh-md);
+  border-color: color-mix(in srgb, var(--pr) 28%, var(--bd));
+}
+
+.kpi-card[class*="kpi-tone-"]::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3.5px;
+}
+
+.kpi-tone-pr::before {
+  background: linear-gradient(90deg, #0B57A4 0%, #38BDF8 100%);
+}
+.kpi-tone-pr .kpi-ico {
+  background: var(--pr-soft);
+  color: var(--pr);
+}
+
+.kpi-tone-ok::before {
+  background: linear-gradient(90deg, #047857 0%, #34D399 100%);
+}
+.kpi-tone-ok .kpi-ico {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.kpi-tone-wn::before {
+  background: linear-gradient(90deg, #B45309 0%, #FBBF24 100%);
+}
+.kpi-tone-wn .kpi-ico {
+  background: var(--wn-soft);
+  color: var(--wn);
+}
+
+.kpi-tone-sky::before {
+  background: linear-gradient(90deg, #0284C7 0%, #38BDF8 100%);
+}
+.kpi-tone-sky .kpi-ico {
+  background: rgba(2, 132, 199, 0.12);
+  color: #0284C7;
+}
+:root[data-theme="dark"] .kpi-tone-sky .kpi-ico {
+  background: rgba(56, 189, 248, 0.15);
+  color: #38BDF8;
+}
+
+.kpi-tone-ac::before {
+  background: linear-gradient(90deg, #0EA5C6 0%, #22D3EE 100%);
+}
+.kpi-tone-ac .kpi-ico {
+  background: rgba(14, 165, 198, 0.13);
+  color: var(--ac);
+}
+
+/* --- 4. Editorial Landing Hero + Floating Telemetry Card --- */
+.hero-editorial {
+  padding: 56px 0 64px;
+}
+
+.hero-editorial-grid {
+  display: grid;
+  grid-template-columns: 1.12fr 0.88fr;
+  gap: 44px;
+  align-items: center;
+}
+
+.hero-editorial-copy h1 {
+  font-size: clamp(2rem, 3.25vw, 2.82rem);
+  line-height: 1.28;
+  margin: 0 0 18px;
+}
+
+.hero-editorial-lead {
+  color: var(--hero-lead);
+  font-size: clamp(15px, 1.25vw, 16.5px);
+  line-height: 1.78;
+  margin: 0 0 26px;
+  max-width: 54ch;
+}
+
+.hero-telemetry-card {
+  background: linear-gradient(155deg, #07192F 0%, #0B2545 58%, #0E2F57 100%);
+  border: 1px solid rgba(56, 189, 248, 0.24);
+  border-radius: 22px;
+  padding: 24px;
+  color: #F4F9FF;
+  box-shadow: 0 30px 64px -18px rgba(7, 23, 44, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.hero-tel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(148, 193, 232, 0.15);
+}
+
+.hero-tel-head .mu {
+  display: block;
+  color: #96B3D1;
+  font-size: 12.5px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.hero-tel-gross {
+  display: block;
+  font-family: var(--font-display);
+  font-size: clamp(24px, 2.6vw, 31px);
+  font-weight: 900;
+  color: #FFFFFF;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-tel-head .badge.ok {
+  background: rgba(52, 211, 153, 0.18);
+  color: #4CE0B3;
+  border: 1px solid rgba(52, 211, 153, 0.28);
+}
+
+.hero-tel-kpis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.hero-tel-mini {
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(148, 193, 232, 0.16);
+  border-radius: 14px;
+  padding: 13px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.hero-tel-mini small {
+  color: #9BB4CE;
+  font-size: 11.75px;
+  font-weight: 700;
+}
+
+.hero-tel-mini b {
+  font-family: var(--font-display);
+  font-size: 18.5px;
+  font-weight: 800;
+}
+
+.hero-tel-mini .ok-tx {
+  color: #4CE0B3;
+}
+
+.hero-tel-mini .pr-tx {
+  color: #5CD4FB;
+}
+
+.hero-tel-mini span {
+  color: #8BA8C7;
+  font-size: 11.25px;
+}
+
+.hero-tel-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.hero-tel-bar-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hero-tel-bar-row .row {
+  gap: 9px;
+  font-size: 13px;
+  color: #E2EEF9;
+}
+
+.hero-tel-bar-row .progress {
+  height: 7px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.mk-chip {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+/* --- 5. Search Fields, SKU Chips & Zero-Clip Compact Data Tables --- */
+.search-field-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  margin-bottom: 12px;
+}
+
+.search-field-ico {
+  position: absolute;
+  top: 50%;
+  inset-inline-start: 14px;
+  transform: translateY(-50%);
+  color: var(--mu);
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.search-field-wrap input {
+  margin: 0;
+  padding-inline-start: 42px;
+}
+
+.sku-chip {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: var(--bg-sub);
+  border: 1px solid var(--bd);
+  color: var(--tx-sec);
+  white-space: nowrap;
+}
+
+.prod-table-compact th,
+.prod-table-compact td,
+.ord-table-compact th,
+.ord-table-compact td {
+  padding: 10px 7px;
+  font-size: 12.5px;
+}
+
+.prod-table-compact .prod-thumb {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  border-radius: 9px;
+  flex-shrink: 0;
+}
+
+.prod-cell-main {
+  align-items: center;
+  gap: 9px;
+  max-width: 215px;
+}
+
+.prod-cell-txt {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.prod-cell-txt b {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 158px;
+  font-size: 12.8px;
+}
+
+.prod-cell-txt small {
+  font-size: 11.25px;
+}
+
+.prod-mkt-col .mk-badge {
+  width: 24px !important;
+  height: 24px !important;
+  border-radius: 7px;
+}
+
+.ord-cust-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  max-width: 190px;
+  white-space: normal;
+}
+
+.ord-cust-cell b {
+  font-size: 12.8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ord-cust-cell small {
+  font-size: 11.25px;
+  line-height: 1.35;
+}
+
+.ord-items-trim {
+  display: block;
+  max-width: 185px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tbl-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: nowrap;
+}
+
+.ord-actions-compact {
+  flex-wrap: wrap;
+  max-width: 175px;
+}
+
+.btn-xs {
+  padding: 4px 8px;
+  min-height: 30px;
+  font-size: 11.75px;
+  border-radius: 8px;
+  gap: 5px;
+}
+
+.btn-ico-only {
+  width: 30px;
+  min-width: 30px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0;
+}
+
+/* --- 6. Equal-Height COD Courier Cards & Ledger Notice --- */
+.cod-ledger-notice {
+  border-inline-start: 4px solid var(--wn);
+  background: color-mix(in srgb, var(--wn-soft) 36%, var(--bg-elev));
+  padding: 16px 20px;
+}
+
+.cod-notice-ico {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--wn-soft);
+  color: var(--wn);
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.cod-couriers-grid {
+  align-items: stretch;
+}
+
+.cod-courier-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.cod-courier-head h3 {
+  margin: 0;
+  font-size: 16px;
+  white-space: nowrap;
+}
+
+.cod-courier-rows {
+  flex: 1;
+}
+
+.cod-courier-cta {
+  margin-top: 16px;
+}
+
+.cod-api-tile {
+  border: 1px solid var(--bd);
+  border-radius: 14px;
+  padding: 16px;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+}
+
+@media (max-width: 960px) {
+  .hero-editorial-grid {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+}
+

@@ -409,9 +409,11 @@ export function Icon({ name, size = 18, className = '' }: IconProps) {
 
 export function OrderFlowLogo({
   size = 'md',
+  onDark = false,
   className = ''
 }: {
   size?: 'sm' | 'md' | 'lg';
+  onDark?: boolean;
   className?: string;
 }) {
   const box = size === 'lg' ? 'h-10 w-10 rounded-[12px]' : size === 'sm' ? 'h-8 w-8 rounded-[9px]' : 'h-9 w-9 rounded-[11px]';
@@ -430,8 +432,12 @@ export function OrderFlowLogo({
           <path d="M5.6 16.3L12 20L18.4 16.3" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" opacity="0.6" />
         </svg>
       </span>
-      <span className={`${text} font-display font-black tracking-[-0.02em] leading-none text-[var(--ink)]`}>
-        Order<span className="of-heading-gradient">Flow</span>
+      <span
+        className={`${text} font-display font-black tracking-[-0.02em] leading-none ${
+          onDark ? 'text-white' : 'text-[var(--ink)]'
+        }`}
+      >
+        Order<span className={onDark ? 'text-[#38BDF8]' : 'of-heading-gradient'}>Flow</span>
       </span>
     </span>
   );

@@ -228,20 +228,21 @@ export function AppShell({
         />
       )}
 
-      {/* RTL Fixed/Sticky Right Sidebar (260px per DESIGN-SPEC.md) */}
+      {/* RTL Fixed/Sticky Right Executive Obsidian-Navy Sidebar (260px) */}
       <aside
-        className={`fixed lg:sticky top-0 right-0 z-40 h-screen w-[260px] shrink-0 border-l border-[var(--border)] bg-[var(--surface)] flex flex-col transition-transform duration-200 lg:translate-x-0 ${
-          drawerOpen ? 'translate-x-0' : 'translate-x-full'
+        className={`fixed lg:sticky top-0 right-0 z-40 h-screen w-[260px] shrink-0 border-l border-[#38BDF8]/15 flex flex-col transition-transform duration-200 lg:translate-x-0 ${
+          drawerOpen ? 'translate-x-0 shadow-2xl' : 'translate-x-full'
         }`}
+        style={{ background: 'linear-gradient(180deg, #07172C 0%, #091E38 56%, #0B2544 100%)' }}
       >
-        <div className="h-[68px] px-5 border-b border-[var(--border)] flex items-center justify-between">
+        <div className="h-[68px] px-5 border-b border-[#94C1E8]/15 flex items-center justify-between">
           <Link href="/" className="focus:outline-none">
-            <OrderFlowLogo size="md" />
+            <OrderFlowLogo size="md" onDark />
           </Link>
           <button
             type="button"
             onClick={() => setDrawerOpen(false)}
-            className="lg:hidden inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--muted)] hover:bg-[var(--surface-alt)]"
+            className="lg:hidden inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#C7DAEC] hover:bg-white/10"
             aria-label="إغلاق القائمة"
           >
             <Icon name="x" size={18} />
@@ -251,7 +252,7 @@ export function AppShell({
         <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5" aria-label="التنقل الرئيسي">
           {resolvedGroups.map((group) => (
             <div key={group.label} className="space-y-1">
-              <div className="px-3 pb-1 text-[11px] font-extrabold tracking-wide text-[var(--muted)]">
+              <div className="px-3 pb-1 text-[11px] font-extrabold tracking-wide text-[#7D99B8]">
                 {group.label}
               </div>
               {group.items.map((item) => {
@@ -260,10 +261,10 @@ export function AppShell({
                     ? item.active
                     : Boolean(item.href && pathname === item.href);
 
-                const itemClasses = `group relative flex items-center justify-between gap-2.5 rounded-[12px] px-3 py-2.5 text-[13.5px] font-bold transition-all cursor-pointer w-full text-right ${
+                const itemClasses = `group relative flex items-center justify-between gap-2.5 rounded-[12px] px-3 py-2.5 text-[13.5px] font-bold transition-all cursor-pointer w-full text-right border ${
                   isActive
-                    ? 'bg-[var(--primary-soft)] text-[var(--primary)] font-extrabold'
-                    : 'text-[var(--ink-secondary)] hover:bg-[var(--surface-alt)] hover:text-[var(--ink)]'
+                    ? 'bg-[#38BDF8]/18 border-[#38BDF8]/28 text-white font-extrabold'
+                    : 'border-transparent text-[#C7DAEC] hover:bg-white/[0.065] hover:text-white'
                 }`;
 
                 const inner = (
@@ -271,15 +272,16 @@ export function AppShell({
                     {isActive && (
                       <span
                         aria-hidden="true"
-                        className="absolute right-0 top-2 bottom-2 w-[3.5px] rounded-l-full bg-[var(--primary)]"
+                        className="absolute right-0 top-2 bottom-2 w-[3.5px] rounded-l-full shadow-[0_0_12px_rgba(56,189,248,0.75)]"
+                        style={{ background: 'linear-gradient(180deg, #38BDF8 0%, #22D3EE 100%)' }}
                       />
                     )}
                     <span className="flex items-center gap-2.5 min-w-0">
                       <span
                         className={`transition-colors ${
                           isActive
-                            ? 'text-[var(--primary)]'
-                            : 'text-[var(--muted)] group-hover:text-[var(--ink)]'
+                            ? 'text-[#38BDF8]'
+                            : 'text-[#7FA0C2] group-hover:text-[#7EE4F5]'
                         }`}
                       >
                         {renderNavIcon(item.icon)}
@@ -290,10 +292,10 @@ export function AppShell({
                       <span
                         className={`shrink-0 rounded-[7px] px-1.5 py-0.5 text-[11px] font-extrabold leading-none ${
                           isActive
-                            ? 'bg-[var(--primary)]/15 text-[var(--primary)]'
+                            ? 'bg-[#38BDF8] text-[#06182B]'
                             : item.badgeTone === 'warn'
-                              ? 'bg-[var(--warn-soft)] text-[var(--warn)]'
-                              : 'bg-[var(--surface-alt)] text-[var(--muted)]'
+                              ? 'bg-[#FBBF24]/20 text-[#FBBF24]'
+                              : 'bg-[#94C1E8]/15 text-[#D7E6F5]'
                         }`}
                       >
                         {typeof item.badge === 'number' ? fmtNum(item.badge) : item.badge}
@@ -333,15 +335,15 @@ export function AppShell({
           ))}
         </nav>
 
-        {/* Bottom Store Plan Card (matching 01-dashboard.png) */}
-        <div className="p-3.5 border-t border-[var(--border)] space-y-2.5">
+        {/* Bottom Store Plan Card (Dark Frosted Executive Card) */}
+        <div className="p-3.5 border-t border-[#94C1E8]/15 space-y-2.5">
           {user && (
-            <div className="rounded-[16px] border border-[var(--border)] bg-[var(--bg)] p-3.5 space-y-2.5">
+            <div className="rounded-[16px] border border-[#94C1E8]/20 bg-white/[0.055] p-3.5 space-y-2.5">
               <div>
-                <div className="font-display font-extrabold text-[13.5px] text-[var(--ink)] truncate">
+                <div className="font-display font-extrabold text-[13.5px] text-white truncate">
                   {user.storeName || user.fullName}
                 </div>
-                <div className="text-[11.5px] text-[var(--muted)] mt-0.5 truncate">
+                <div className="text-[11.5px] text-[#9BB4CE] mt-0.5 truncate">
                   {user.role === 'owner'
                     ? 'مالك المنصة · صلاحية كاملة'
                     : user.role === 'moderator'
@@ -356,18 +358,18 @@ export function AppShell({
 
               {user.role === 'client' && (
                 <>
-                  <div className="h-1.5 w-full rounded-full bg-[var(--border)] overflow-hidden">
+                  <div className="h-1.5 w-full rounded-full bg-white/15 overflow-hidden">
                     <div
                       className="h-full rounded-full transition-all duration-300"
                       style={{
                         width: `${usagePct}%`,
-                        background: 'var(--grad-accent)'
+                        background: 'linear-gradient(90deg, #38BDF8 0%, #22D3EE 100%)'
                       }}
                     />
                   </div>
                   <Link
                     href="/dashboard/billing"
-                    className="of-btn of-btn-secondary of-btn-sm w-full text-[12px]"
+                    className="inline-flex items-center justify-center gap-2 w-full rounded-[10px] border border-[#94C1E8]/25 bg-white/10 px-3 py-2 text-[12px] font-bold text-white hover:bg-[#38BDF8]/20 hover:border-[#38BDF8]/45 transition-colors"
                   >
                     شباك الدفع والترقية
                   </Link>
@@ -379,7 +381,7 @@ export function AppShell({
           <button
             type="button"
             onClick={handleLogout}
-            className="flex w-full items-center justify-center gap-2 rounded-[11px] px-3 py-2 text-xs font-bold text-[var(--muted)] hover:bg-[var(--danger-soft)] hover:text-[var(--danger)] transition-colors cursor-pointer"
+            className="flex w-full items-center justify-center gap-2 rounded-[11px] px-3 py-2 text-xs font-bold text-[#9BB4CE] hover:bg-[#FB7185]/15 hover:text-[#FB7185] transition-colors cursor-pointer"
           >
             <Icon name="logout" size={15} />
             <span>تسجيل الخروج</span>

@@ -9,63 +9,18 @@ const UI = window.OrderFlowUI || { svgIcon: () => '', renderBentoVisual: () => '
 const GROWTH = window.OrderFlowGrowth || { PARTNER_CERTIFICATIONS: [], SOLUTIONS_TABS: [], EXPERT_SERVICES_UI: [], SELLER_GUIDES: [], computeOnboardingProgress: () => ({ steps: [], completedCount: 0, totalCount: 4, percent: 0, isComplete: false }), renderStudioPhotoOnCanvas: () => null };
 const ico = (name, size = 18, cls = '') => UI.svgIcon(name, size, cls);
 
-const ORDERFLOW_LOGO_SVG = `<svg class="logo-svg" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+const ORDERFLOW_LOGO_SVG = `<svg class="logo-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
   <defs>
-    <linearGradient id="of-box-top" x1="18" y1="58" x2="88" y2="16" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#6CD8EC"/>
-      <stop offset="50%" stop-color="#1CB4D0"/>
-      <stop offset="100%" stop-color="#0C5CA4"/>
-    </linearGradient>
-    <linearGradient id="of-arrow-main" x1="8" y1="108" x2="114" y2="20" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0C5CA4"/>
-      <stop offset="50%" stop-color="#1CB4D0"/>
-      <stop offset="100%" stop-color="#6CD8EC"/>
-    </linearGradient>
-    <linearGradient id="of-arrow-depth" x1="12" y1="112" x2="112" y2="30" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#073B6B"/>
-      <stop offset="55%" stop-color="#094A86"/>
-      <stop offset="100%" stop-color="#0C5CA4"/>
-    </linearGradient>
-    <linearGradient id="of-chart-sub" x1="36" y1="112" x2="104" y2="54" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#094A86"/>
-      <stop offset="55%" stop-color="#0C5CA4"/>
-      <stop offset="100%" stop-color="#1CB4D0"/>
-    </linearGradient>
-    <linearGradient id="of-circuit" x1="20" y1="98" x2="106" y2="28" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#D4F6FA"/>
-      <stop offset="55%" stop-color="#ECFAFD"/>
-      <stop offset="100%" stop-color="#FFFFFF"/>
+    <linearGradient id="of-emblem-bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22D3EE"/>
+      <stop offset="48%" stop-color="#0EA5C6"/>
+      <stop offset="100%" stop-color="#0B57A4"/>
     </linearGradient>
   </defs>
-
-  <!-- 1. Isometric Shipping Box (Top Flaps & Left/Center Walls) -->
-  <path d="M56 14L90 34L84 38L56 21.5L46 27.5L74 44L68 48L40 31.5L30 37.5L58 54L74 44.5L79 48.5L58 61.5L18 38L56 14Z" fill="url(#of-box-top)"/>
-  <path d="M18 38L25 42V73L18 80V38Z" fill="url(#of-box-top)"/>
-  <path d="M54.5 59.5L61.5 59.5V72L58 75.5L54.5 72V59.5Z" fill="url(#of-arrow-depth)"/>
-
-  <!-- 2. Bottom-Right Cube Base & Mini Analytics Bars -->
-  <path d="M35 95L41 89L56 99V95L60 95V99L89 80V59L96 52V84L58 109L35 95Z" fill="url(#of-chart-sub)"/>
-  <path d="M62 88V93L66 90.5V84L62 88ZM69 81V88.5L73 86V76.5L69 81ZM76 76V84L80 81.5V72L76 76ZM83 68V79.5L87 77V64L83 68Z" fill="url(#of-box-top)"/>
-
-  <!-- 3. Secondary Rising Trend Line & Nodes (Bottom-Right) -->
-  <path d="M58 93L75 73L79 77L89 64L94 66L103 52" stroke="#1CB4D0" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M97 51L105 49L104 57Z" fill="#6CD8EC"/>
-  <circle cx="89" cy="64" r="3.4" fill="#6CD8EC"/>
-  <circle cx="94" cy="66" r="3.2" fill="#1CB4D0"/>
-
-  <!-- 4. Main Rising 3D Trend Arrow (3D Depth Underside + Main Face) -->
-  <path d="M8 106L42 64L58 79L92 38L84 33L115 21L109 53L101 47L58 95L42 80L21 106H8Z" fill="url(#of-arrow-depth)" transform="translate(2, 3.5)"/>
-  <path d="M8 106L42 64L58 79L92 38L84 33L115 21L109 53L101 47L58 95L42 80L21 106H8Z" fill="url(#of-arrow-main)"/>
-
-  <!-- 5. Tech Circuit Line, Nodes & Data Bars Inside Main Arrow -->
-  <path d="M68 74V64M75 66V54M82 58V46M89 50V39" stroke="#ECFAFD" stroke-width="2.4" stroke-linecap="round" opacity="0.45"/>
-  <path d="M18 101L42 72L58 87L103 33" stroke="url(#of-circuit)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="29" cy="88" r="3.3" fill="#D4F6FA"/>
-  <circle cx="42" cy="72" r="4.2" fill="#FFFFFF"/>
-  <circle cx="58" cy="87" r="4" fill="#D4F6FA"/>
-  <circle cx="78" cy="63" r="3.2" fill="#FFFFFF"/>
-  <circle cx="106" cy="37" r="2.8" fill="#FFFFFF"/>
-  <path d="M106 37V45" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+  <rect width="64" height="64" rx="16" fill="url(#of-emblem-bg)"/>
+  <path d="M32 11.5L52.5 23.4L32 35.3L11.5 23.4L32 11.5Z" fill="#FFFFFF"/>
+  <path d="M13.5 33.4L32 44.3L50.5 33.4" stroke="#FFFFFF" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+  <path d="M16.5 43.6L32 52.6L47.5 43.6" stroke="#FFFFFF" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.6"/>
 </svg>`;
 const LOGO_HTML = `<a class="logo" href="#/"><i>${ORDERFLOW_LOGO_SVG}</i><span>Order<span class="logo-sub">Flow</span></span></a>`;
 
@@ -927,26 +882,67 @@ const renderLanding = () => `
     </div>
   </header>
 
-  <section class="hero hero-simple">
+  <section class="hero hero-editorial">
     <div class="container">
-      <div class="hero-simple-inner">
-        <div class="hero-kicker">
-          <span dir="ltr">Amazon Egypt · Noon · Jumia · Trendyol · Kenzz</span>
+      <div class="hero-editorial-grid">
+        <div class="hero-editorial-copy">
+          <div class="hero-kicker">
+            <span>منصة التجارة متعددة القنوات في مصر · بالجنيه المصري</span>
+          </div>
+          <h1>
+            أدِر كل متاجرك من شاشة واحدة <span class="hl">وزوّد صافي أرباحك</span>
+          </h1>
+          <p class="hero-editorial-lead">
+            مخزون موحّد لحظي، إصدار بوالص شحن AWB، مطابقة تحصيلات الدفع عند الاستلام (COD)، فواتير ضريبية بـ QR، واستوديو ذكاء اصطناعي — من لوحة قيادة مالية واحدة.
+          </p>
+          <div class="hero-cta-group">
+            <button class="btn btn-ac btn-lg" data-a="demo">${ico('dash', 18)} جرّب لوحة التحكم فورًا</button>
+            <button class="btn btn-hero-sec btn-lg" data-a="auth" data-m="1">ابدأ مجانًا الآن</button>
+            <button class="btn btn-hero-sec btn-lg" data-a="open-consult">${ico('message', 16)} استشارة مجانية</button>
+          </div>
+          <div class="hero-trust-meta">
+            <span><b>مجانًا</b> بدون بطاقة بنكية</span>
+            <span class="sep" aria-hidden="true">·</span>
+            <span>ربط في <b>٣ دقائق</b></span>
+            <span class="sep" aria-hidden="true">·</span>
+            <span>دعم محلي <b>في مصر</b></span>
+          </div>
         </div>
-        <h1>
-          أدِر كل متاجرك من شاشة واحدة و زوّد <span class="hl">صافي أرباحك</span>
-        </h1>
-        <div class="hero-cta-group">
-          <button class="btn btn-ac btn-lg" data-a="auth" data-m="1">ابدأ مجانًا الآن</button>
-          <button class="btn btn-hero-sec btn-lg" data-a="demo">جرّب اللوحة الآن</button>
-          <button class="btn btn-hero-sec btn-lg" data-a="open-consult">${ico('message', 16)} استشارة مجانية</button>
-        </div>
-        <div class="hero-trust-meta">
-          <span><b>مجانًا</b> بدون بطاقة بنكية</span>
-          <span class="sep" aria-hidden="true">·</span>
-          <span>ربط في <b>٣ دقائق</b></span>
-          <span class="sep" aria-hidden="true">·</span>
-          <span>دعم محلي <b>في مصر</b></span>
+
+        <div class="hero-telemetry-card" aria-label="معاينة حية لمؤشرات لوحة التحكم">
+          <div class="hero-tel-head">
+            <div>
+              <small class="mu">ملخص الأداء الشهري الموحّد</small>
+              <strong class="hero-tel-gross">٤٨٢٬٣٥٠ ج.م</strong>
+            </div>
+            <span class="badge ok">+١٢٪ نمو</span>
+          </div>
+          <div class="hero-tel-kpis">
+            <div class="hero-tel-mini">
+              <small>صافي الربح الحقيقي</small>
+              <b class="ok-tx">١٢٧٬٦٤٠ ج.م</b>
+              <span>هامش ٢٦٪ بعد ١٤٪ ق.م</span>
+            </div>
+            <div class="hero-tel-mini">
+              <small>تحصيلات COD جاهزة</small>
+              <b class="pr-tx">٨٧٬٩٤٠ ج.م</b>
+              <span>بوسطة · أرامكس · مايلرز</span>
+            </div>
+          </div>
+          <div class="hero-tel-bars">
+            <div class="hero-tel-bar-row">
+              <div class="row"><span class="mk-chip" style="background:#193556;border:1px solid rgba(56,189,248,0.45);color:#7EE4F5">أ</span><b>أمازون مصر</b><span class="sp"></span><strong class="num-tab">٢٥٠٬٨٢٢ ج.م</strong></div>
+              <div class="progress"><i style="width:82%;background:linear-gradient(90deg,#38BDF8,#22D3EE)"></i></div>
+            </div>
+            <div class="hero-tel-bar-row">
+              <div class="row"><span class="mk-chip" style="background:#f5c400;color:#201400">ن</span><b>نون مصر</b><span class="sp"></span><strong class="num-tab">١٤٩٬٥٢٨ ج.م</strong></div>
+              <div class="progress"><i style="width:54%;background:#f5c400"></i></div>
+            </div>
+            <div class="hero-tel-bar-row">
+              <div class="row"><span class="mk-chip" style="background:#f68b1e;color:#fff">ج</span><b>جوميا مصر</b><span class="sp"></span><strong class="num-tab">٨٢٬٠٠٠ ج.م</strong></div>
+              <div class="progress"><i style="width:32%;background:#f68b1e"></i></div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -1364,28 +1360,16 @@ views.dash = (d) => {
   const lowStockItems = products.filter((p) => p.approvalStatus === 'approved' && p.stock <= 15);
   const delta = (v) => (v == null ? 'فترة جديدة' : `${v >= 0 ? '+' : '−'}${fmtNum(Math.abs(v))}٪ عن الفترة السابقة`);
   const cards = [
-    { icon: 'trendUp', title: 'إجمالي المبيعات', value: fmtEGP(k.gross), meta: delta(k.grossDelta), cls: k.grossDelta == null || k.grossDelta >= 0 ? 'ok' : 'er' },
-    { icon: 'wallet', title: 'صافي الربح الحقيقي', value: fmtEGP(k.net), meta: `هامش ربح ${fmtNum(k.margin)}٪`, cls: k.net >= 0 ? 'ok' : 'er' },
-    { icon: 'calc', title: 'عمولات وضرائب المنصات', value: fmtEGP(k.fees), meta: 'شامل ١٤٪ ق.م', cls: 'wn' },
-    { icon: 'ord', title: 'إجمالي الطلبات', value: fmtNum(k.orders) + ' طلب', meta: `${fmtNum(k.deliveryRate)}٪ نسبة تسليم`, cls: 'pr' },
-    { icon: 'cod', title: 'تحصيلات COD جاهزة', value: fmtEGP(k.codReady), meta: 'بوسطة · أرامكس · مايلرز', cls: 'ok' }
+    { icon: 'trendUp', accent: 'kpi-tone-pr', title: 'إجمالي المبيعات', value: fmtEGP(k.gross), meta: delta(k.grossDelta), cls: k.grossDelta == null || k.grossDelta >= 0 ? 'ok' : 'er' },
+    { icon: 'wallet', accent: 'kpi-tone-ok', title: 'صافي الربح الحقيقي', value: fmtEGP(k.net), meta: `هامش ربح ${fmtNum(k.margin)}٪`, cls: k.net >= 0 ? 'ok' : 'er' },
+    { icon: 'calc', accent: 'kpi-tone-wn', title: 'عمولات وضرائب المنصات', value: fmtEGP(k.fees), meta: 'شامل ١٤٪ ق.م', cls: 'wn' },
+    { icon: 'ord', accent: 'kpi-tone-sky', title: 'إجمالي الطلبات', value: fmtNum(k.orders) + ' طلب', meta: `${fmtNum(k.deliveryRate)}٪ نسبة تسليم`, cls: 'pr' },
+    { icon: 'cod', accent: 'kpi-tone-ac', title: 'تحصيلات COD جاهزة', value: fmtEGP(k.codReady), meta: 'بوسطة · أرامكس · مايلرز', cls: 'ok' }
   ];
   const hasConn = Boolean(d.hasActiveConnection || state.hasActiveConnection);
 
   return `
-    ${!hasConn ? `
-      <div class="card" style="margin-bottom:16px;padding:14px 18px;border-inline-start:4px solid var(--wn)">
-        <div class="row-wrap" style="gap:12px;align-items:center">
-          <div class="sp">
-            <b style="font-size:14px">لا توجد متاجر متصلة حاليًا عبر API</b>
-            <p class="mu" style="font-size:13px;margin:2px 0 0">الأرقام المعروضة تعكس الطلبات اليدوية أو التجريبية فقط. اربط متجرك على أمازون مصر أو نون أو جوميا لبدء المزامنة الحية.</p>
-          </div>
-          <a href="#/int" class="btn btn-ac btn-sm">${ico('sync', 14)} ربط المتاجر الآن</a>
-        </div>
-      </div>
-    ` : ''}
-
-    <div class="row-wrap" style="margin-bottom:20px;gap:10px">
+    <div class="row-wrap dash-toolbar" style="margin-bottom:18px;gap:10px">
       <div class="seg-rail" role="group" aria-label="تصفية حسب السوق">
         ${[['all', 'كل الأسواق'], ['a', 'أمازون مصر'], ['n', 'نون مصر'], ['j', 'جوميا']].map((m) => `
           <button type="button" class="pill ${state.marketFilter === m[0] ? 'on' : ''}" data-a="mkt-filter" data-v="${m[0]}">${m[1]}</button>
@@ -1396,7 +1380,7 @@ views.dash = (d) => {
         <button type="button" class="pill ${state.sourceFilter === 'connected' ? 'on' : ''}" data-a="src-filter" data-v="connected">المتصلة بالأسواق فقط</button>
       </div>
       <span class="sp"></span>
-      <label class="row" style="cursor:pointer;font-size:13px;font-weight:700;gap:7px;background:var(--bg-elev);padding:7px 14px;border-radius:11px;border:1px solid var(--bd);white-space:nowrap;align-items:center" title="تفعيل نموذج gemini-4-argon عالي التفكير لتحليل متجرك واستخراج خطة استراتيجية دقيقة">
+      <label class="row" style="cursor:pointer;font-size:12.5px;font-weight:700;gap:7px;background:var(--bg-elev);padding:7px 13px;border-radius:11px;border:1px solid var(--bd);white-space:nowrap;align-items:center" title="تفعيل نموذج gemini-4-argon عالي التفكير لتحليل متجرك واستخراج خطة استراتيجية دقيقة">
         <input type="checkbox" id="chk-high-thinking" ${state.highThinking ? 'checked' : ''} style="cursor:pointer;width:auto;min-height:auto;margin:0" data-a="toggle-thinking">
         ${ico('brain', 15)}
         <span style="white-space:nowrap">وضع التفكير العميق</span>
@@ -1407,8 +1391,6 @@ views.dash = (d) => {
       </button>
     </div>
 
-    ${renderGuidedOnboarding()}
-
     <div id="ai-advisor-panel" style="margin-bottom:${aiCache.advisor ? '20px' : '0'}">
       ${aiCache.advisor ? renderAdvisor(aiCache.advisor) : ''}
     </div>
@@ -1417,9 +1399,9 @@ views.dash = (d) => {
 
     <div class="grid-kpi">
       ${cards.map((c) => `
-        <div class="card kpi-card">
+        <div class="card kpi-card ${c.accent}">
           <div class="kpi-head">
-            <span class="mu" style="font-size:13px;font-weight:700">${c.title}</span>
+            <span class="mu" style="font-size:12.5px;font-weight:700">${c.title}</span>
             <span class="kpi-ico" aria-hidden="true">${ico(c.icon, 16)}</span>
           </div>
           <b>${c.value}</b>
@@ -1490,6 +1472,20 @@ views.dash = (d) => {
         }).join('') : `<p class="mu ctr" style="padding:20px">${products.length ? 'جميع منتجاتك المعتمدة متوفرة بكميات آمنة!' : 'أضف منتجاتك لتظهر هنا تنبيهات المخزون.'}</p>`}
       </div>
     </div>
+
+    ${!hasConn ? `
+      <div class="card" style="margin-top:18px;padding:14px 18px;border-inline-start:4px solid var(--wn)">
+        <div class="row-wrap" style="gap:12px;align-items:center">
+          <div class="sp">
+            <b style="font-size:13.5px">لا توجد متاجر متصلة حاليًا عبر API</b>
+            <p class="mu" style="font-size:12.5px;margin:2px 0 0">الأرقام المعروضة تعكس الطلبات اليدوية أو التجريبية فقط. اربط متجرك على أمازون مصر أو نون أو جوميا لبدء المزامنة الحية.</p>
+          </div>
+          <a href="#/int" class="btn btn-ac btn-sm">${ico('sync', 14)} ربط المتاجر الآن</a>
+        </div>
+      </div>
+    ` : ''}
+
+    <div style="margin-top:18px">${renderGuidedOnboarding()}</div>
   `;
 };
 
@@ -1533,26 +1529,26 @@ const renderProductsTable = () => {
         return `<span class="sync-pill ${cls}" title="${esc(tip)}">${icon} ${esc(mName)}</span>`;
       }).join('');
       return [
-        `<div class="row" style="gap:10px">${renderProdThumb(p)}<div><b>${esc(p.name)}</b>${renderSourceBadge(p.source)}<br><small class="mu">${esc(p.cat || 'عام')}</small></div></div>`,
-        `<code dir="ltr" style="background:var(--bg-sub);padding:2px 7px;border-radius:6px">${esc(p.sku)}</code>`,
-        `<div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end">
-          <div class="row" style="gap:5px;justify-content:flex-end">${mktList.map(k => `
+        `<div class="row prod-cell-main" style="gap:10px">${renderProdThumb(p, 38)}<div class="prod-cell-txt"><b>${esc(p.name)}</b>${renderSourceBadge(p.source)}<small class="mu">${esc(p.cat || 'عام')}</small></div></div>`,
+        `<code class="sku-chip" dir="ltr">${esc(p.sku)}</code>`,
+        `<div class="prod-mkt-col">
+          <div class="row" style="gap:4px;justify-content:flex-end">${mktList.map(k => `
             <span style="cursor:pointer;opacity:${p.markets.includes(k) ? '1' : '0.25'}" data-a="toggle-prod-mkt" data-id="${p.id}" data-m="${k}" title="اضغط لتفعيل/إيقاف السوق">
               ${renderMarketChip(k)}
             </span>
           `).join('')}</div>
           ${syncBadgesHtml ? `<div class="sync-dots-row">${syncBadgesHtml}</div>` : ''}
         </div>`,
-        `<div>${fmtEGP(p.cost)}${p.cost <= 0 || p.costIsEstimated ? `<br><span class="badge wn" style="font-size:10.5px;margin-top:3px">تكلفة غير مؤكدة</span>` : ''}${p.packagingCost > 0 ? `<br><small class="mu">تغليف: ${fmtEGP(p.packagingCost)}</small>` : ''}</div>`,
+        `<div>${fmtEGP(p.cost)}${p.cost <= 0 || p.costIsEstimated ? `<br><span class="badge wn" style="font-size:10px;margin-top:2px">تكلفة غير مؤكدة</span>` : ''}</div>`,
         `<b>${fmtEGP(p.price)}</b>`,
         renderBadge(fmtNum(margin) + '٪', margin >= 25 ? 'ok' : margin >= 12 ? 'wn' : 'er'),
-        `<div><b>${fmtNum(p.stock)}</b> ${renderBadge(sb.text, sb.cls)}${safety > 0 ? `<br><small class="mu">أمان: ${fmtNum(safety)} · منشور: ${fmtNum(publishable)}</small>` : ''}</div>`,
+        `<div class="row" style="gap:6px"><b>${fmtNum(p.stock)}</b> ${renderBadge(sb.text, sb.cls)}</div>`,
         renderApprovalBadge(p.approvalStatus, p.rejectReason),
-        `<div class="row" style="gap:5px;flex-wrap:wrap;justify-content:flex-end">
-          <button class="btn btn-gh btn-sm" data-a="edit-prod" data-id="${p.id}">✎ تعديل</button>
-          <button class="btn btn-gh btn-sm" data-a="open-prod-batches" data-id="${p.id}" title="إدارة دُفعات التكلفة FIFO">📦 دُفعات</button>
-          <button class="btn btn-gh btn-sm" data-a="open-prod-studio" data-id="${p.id}" title="تحسين وفحص الصورة بالاستوديو">🎨 الاستوديو</button>
-          <button class="btn btn-gh btn-sm" data-a="quick-restock" data-id="${p.id}">+١٠</button>
+        `<div class="tbl-actions">
+          <button class="btn btn-gh btn-xs" data-a="edit-prod" data-id="${p.id}" title="تعديل المنتج">${ico('edit', 13)} تعديل</button>
+          <button class="btn btn-gh btn-xs" data-a="quick-restock" data-id="${p.id}" title="تزويد +١٠ قطع">+١٠</button>
+          <button class="btn btn-gh btn-xs btn-ico-only" data-a="open-prod-batches" data-id="${p.id}" title="دُفعات التكلفة FIFO">${ico('layers', 14)}</button>
+          <button class="btn btn-gh btn-xs btn-ico-only" data-a="open-prod-studio" data-id="${p.id}" title="استوديو وفحص الصورة">${ico('camera', 14)}</button>
         </div>`
       ];
     })
@@ -1561,7 +1557,7 @@ const renderProductsTable = () => {
 
 views.prod = () => `
   <div class="card">
-    <div class="row-wrap" style="margin-bottom:14px">
+    <div class="row-wrap" style="margin-bottom:14px;gap:8px">
       <span class="pill ${state.prodStockFilter === 'all' ? 'on' : ''}" data-a="prod-flt" data-v="all">الكل (${fmtNum(products.length)})</span>
       <span class="pill ${state.prodStockFilter === 'ok' ? 'on' : ''}" data-a="prod-flt" data-v="ok">متوفر</span>
       <span class="pill ${state.prodStockFilter === 'warn' ? 'on' : ''}" data-a="prod-flt" data-v="warn">قارب النفاد</span>
@@ -1569,13 +1565,16 @@ views.prod = () => `
       <span class="pill ${state.prodStockFilter === 'pending' ? 'on' : ''}" data-a="prod-flt" data-v="pending">قيد المراجعة</span>
       <span class="pill ${state.prodStockFilter === 'rejected' ? 'on' : ''}" data-a="prod-flt" data-v="rejected">مرفوض</span>
       <span class="sp"></span>
-      <button class="btn btn-gh btn-sm" data-a="import-prod-csv">📤 استيراد CSV</button>
-      <button class="btn btn-gh btn-sm" data-a="export-prod-csv">📥 تصدير الكتالوج CSV</button>
-      <button class="btn btn-ac btn-sm" data-a="add-prod">+ إضافة منتج جديد</button>
+      <button class="btn btn-gh btn-sm" data-a="import-prod-csv">${ico('layers', 14)} استيراد CSV</button>
+      <button class="btn btn-gh btn-sm" data-a="export-prod-csv">${ico('download', 14)} تصدير CSV</button>
+      <button class="btn btn-ac btn-sm" data-a="add-prod">${ico('plus', 14)} إضافة منتج جديد</button>
     </div>
-    <input data-i="prod-search" placeholder="🔍 ابحث باسم المنتج أو كود SKU أو الفئة..." value="${esc(state.prodQuery)}">
-    <p class="mu" style="font-size:12.5px;margin-bottom:10px">ملاحظة: المنتجات الجديدة تبدأ بحالة «قيد المراجعة»، والمنتجات المعتمدة (✓) فقط هي التي تُحتسب في رصيد المزامنة مع المنصات.</p>
-    <div id="prod-table-box">${renderProductsTable()}</div>
+    <div class="search-field-wrap">
+      <span class="search-field-ico" aria-hidden="true">${ico('search', 16)}</span>
+      <input data-i="prod-search" placeholder="ابحث باسم المنتج أو كود SKU أو الفئة..." value="${esc(state.prodQuery)}">
+    </div>
+    <p class="mu" style="font-size:12px;margin-bottom:12px">ملاحظة: المنتجات الجديدة تبدأ بحالة «قيد المراجعة»، والمنتجات المعتمدة فقط هي التي تُحتسب في رصيد المزامنة مع المنصات.</p>
+    <div id="prod-table-box" class="prod-table-compact">${renderProductsTable()}</div>
   </div>
 `;
 
@@ -1600,25 +1599,25 @@ const renderOrdersTable = (d) => {
       return [
         `<b>#${arDigits(o.no)}</b>${renderSourceBadge(o.source)}<br><small class="mu">${fmtDate(o.createdAt)}</small>`,
         renderMarketChip(o.market),
-        `<div><b>${esc(o.customer)}</b>${o.phone ? `<br><small dir="ltr" class="mu">${esc(o.phone)}</small>` : ''}<br><small class="mu">${esc(o.items || 'منتجات متنوعة')}</small></div>`,
+        `<div class="ord-cust-cell"><b>${esc(o.customer)}</b>${o.phone ? `<small dir="ltr" class="mu">${esc(o.phone)}</small>` : ''}<small class="mu ord-items-trim" title="${esc(o.items || '')}">${esc(o.items || 'منتجات متنوعة')}</small></div>`,
         esc(o.gov),
-        `<div>${esc(o.pay)}<br><small class="mu">${esc(o.courier)}</small>${o.awbNumber ? `<br><code dir="ltr" style="font-size:11px">AWB: ${esc(o.awbNumber)}</code>` : ''}${o.courierStatus ? `<br><small class="pr-tx" style="font-size:11px">${esc(o.courierStatus)}</small>` : ''}</div>`,
+        `<div><b>${esc(o.pay)}</b><br><small class="mu">${esc(o.courier)}</small>${o.awbNumber ? `<br><code dir="ltr" style="font-size:11px">AWB: ${esc(o.awbNumber)}</code>` : ''}${o.courierStatus ? `<br><small class="pr-tx" style="font-size:11px">${esc(o.courierStatus)}</small>` : ''}</div>`,
         `<b>${fmtEGP(o.total)}</b>`,
         `<div>${renderBadge(stObj.label, stObj.cls)}${o.status === 4 && o.cancelReason ? `<small class="er-tx" style="display:block;font-size:11px;margin-top:2px">${esc(o.cancelReason)}</small>` : ''}</div>`,
         renderApprovalBadge(o.approvalStatus, o.rejectReason),
-        `<div class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-end">
+        `<div class="tbl-actions ord-actions-compact">
           ${o.status === 0 && o.approvalStatus !== 'rejected' ? `
-            <button class="btn btn-gh btn-sm" data-a="set-status" data-id="${o.id}" data-s="1">تم الشحن ◂</button>
-            ${!me.isDemo && !o.awbNumber && (o.courier === 'بوسطة' || o.courier === 'أرامكس') ? `<button class="btn btn-gh btn-sm" data-a="create-order-awb" data-id="${o.id}" title="إصدار بوليصة شحن عبر API">🏷 بوليصة API</button>` : ''}
-            <button class="btn btn-er btn-sm" data-a="cancel-order" data-id="${o.id}" title="إلغاء الطلب وإرجاع المخزون">✕ إلغاء</button>
+            <button class="btn btn-gh btn-xs" data-a="set-status" data-id="${o.id}" data-s="1">تم الشحن</button>
+            ${!me.isDemo && !o.awbNumber && (o.courier === 'بوسطة' || o.courier === 'أرامكس') ? `<button class="btn btn-gh btn-xs btn-ico-only" data-a="create-order-awb" data-id="${o.id}" title="إصدار بوليصة شحن عبر API">${ico('truck', 14)}</button>` : ''}
+            <button class="btn btn-er btn-xs" data-a="cancel-order" data-id="${o.id}" title="إلغاء الطلب وإرجاع المخزون">إلغاء</button>
           ` : ''}
-          ${o.awbNumber && !me.isDemo ? `<button class="btn btn-gh btn-sm" data-a="track-order-awb" data-id="${o.id}">📍 تتبع الشحنة</button>` : ''}
+          ${o.awbNumber && !me.isDemo ? `<button class="btn btn-gh btn-xs btn-ico-only" data-a="track-order-awb" data-id="${o.id}" title="تتبع الشحنة">${ico('truck', 14)}</button>` : ''}
           ${o.status === 1 ? `
-            <button class="btn btn-gh btn-sm" data-a="set-status" data-id="${o.id}" data-s="2">تم التسليم ✓</button>
-            <button class="btn btn-gh btn-sm" data-a="set-status" data-id="${o.id}" data-s="3" title="رفض العميل الاستلام">↩ مرتجع</button>` : ''}
-          <button class="btn btn-gh btn-sm" style="color:var(--pr)" data-a="ai-order-msg" data-id="${o.id}">💬 رسالة ذكية</button>
-          <button class="btn btn-gh btn-sm" data-a="view-order-fees" data-id="${o.id}" title="تفصيل الرسوم وصافي الربح">🔍 الرسوم</button>
-          <button class="btn btn-gh btn-sm" data-a="view-invoice" data-id="${o.id}">🧾 فاتورة</button>
+            <button class="btn btn-gh btn-xs" data-a="set-status" data-id="${o.id}" data-s="2">تم التسليم</button>
+            <button class="btn btn-gh btn-xs" data-a="set-status" data-id="${o.id}" data-s="3" title="رفض العميل الاستلام">مرتجع</button>` : ''}
+          <button class="btn btn-gh btn-xs" data-a="view-invoice" data-id="${o.id}" title="عرض الفاتورة الضريبية QR">فاتورة</button>
+          <button class="btn btn-gh btn-xs btn-ico-only" style="color:var(--pr)" data-a="ai-order-msg" data-id="${o.id}" title="توليد رسالة واتساب ذكية">${ico('message', 14)}</button>
+          <button class="btn btn-gh btn-xs btn-ico-only" data-a="view-order-fees" data-id="${o.id}" title="تفصيل الرسوم وصافي الربح">${ico('calc', 14)}</button>
         </div>`
       ];
     })
@@ -1627,17 +1626,20 @@ const renderOrdersTable = (d) => {
 
 views.ord = (d) => `
   <div class="card">
-    <div class="row-wrap" style="margin-bottom:16px">
+    <div class="row-wrap" style="margin-bottom:14px;gap:8px">
       ${[[-1, 'كل الطلبات'], [0, 'قيد التجهيز'], [1, 'تم الشحن'], [2, 'تم التسليم'], [3, 'مرتجع'], [4, 'ملغى']].map((s) => `
         <span class="pill ${state.orderStatusFilter === s[0] ? 'on' : ''}" data-a="ord-flt" data-v="${s[0]}">${s[1]}</span>
       `).join('')}
       <span class="sp"></span>
-      <button class="btn btn-ac btn-sm" data-a="new-order">+ طلب جديد</button>
-      <button class="btn btn-gh btn-sm" data-a="bulk-awb">🚚 بوالص الشحن (${fmtNum(counts.pendingOrders)})</button>
-      <button class="btn btn-gh btn-sm" data-a="export-ord-csv">📥 تصدير CSV</button>
-      <input class="ord-search-input" style="width:230px;margin:0" placeholder="🔍 ابحث برقم الطلب أو العميل..." aria-label="بحث في الطلبات" value="${esc(state.orderQuery)}" data-i="ord-search">
+      <button class="btn btn-ac btn-sm" data-a="new-order">${ico('plus', 14)} طلب جديد</button>
+      <button class="btn btn-gh btn-sm" data-a="bulk-awb">${ico('truck', 14)} بوالص الشحن (${fmtNum(counts.pendingOrders)})</button>
+      <button class="btn btn-gh btn-sm" data-a="export-ord-csv">${ico('download', 14)} تصدير CSV</button>
     </div>
-    <div id="ord-table-box">${renderOrdersTable(d)}</div>
+    <div class="search-field-wrap" style="max-width:340px;margin-bottom:14px">
+      <span class="search-field-ico" aria-hidden="true">${ico('search', 16)}</span>
+      <input class="ord-search-input" style="margin:0" placeholder="ابحث برقم الطلب أو العميل..." aria-label="بحث في الطلبات" value="${esc(state.orderQuery)}" data-i="ord-search">
+    </div>
+    <div id="ord-table-box" class="ord-table-compact">${renderOrdersTable(d)}</div>
   </div>
 `;
 
@@ -1856,47 +1858,52 @@ views.cod = (d) => {
   const courierConns = d.courierConnections || [];
   if (d.courierSchemas) state.courierSchemas = d.courierSchemas;
   if (d.courierConnections) state.courierConnections = d.courierConnections;
-  const kpi = (title, value, badge) => `
-    <div class="card kpi-card">
-      <span class="mu" style="font-size:13px;font-weight:700">${title}</span>
+  const kpi = (title, value, badge, tone, iconName) => `
+    <div class="card kpi-card ${tone}">
+      <div class="kpi-head">
+        <span class="mu" style="font-size:12.5px;font-weight:700">${title}</span>
+        <span class="kpi-ico" aria-hidden="true">${ico(iconName, 16)}</span>
+      </div>
       <b>${value}</b>
       <div>${badge}</div>
     </div>`;
   return `
-    <div class="card" style="margin-bottom:16px;border-inline-start:4px solid var(--wn);background:var(--bg-soft, var(--bg))">
-      <div class="row-wrap" style="gap:10px;align-items:flex-start">
-        <span style="font-size:18px" aria-hidden="true">ℹ️</span>
+    <div class="card cod-ledger-notice" style="margin-bottom:18px">
+      <div class="row-wrap" style="gap:12px;align-items:flex-start">
+        <span class="cod-notice-ico" aria-hidden="true">${ico('alert', 17)}</span>
         <div class="sp">
-          <b style="display:block;margin-bottom:3px">سجل تسوية محاسبية يدوي (Manual COD Ledger)</b>
+          <b style="display:block;margin-bottom:3px;font-size:14px">سجل تسوية محاسبية يدوي (Manual COD Ledger)</b>
           <p class="mu" style="margin:0;font-size:13px;line-height:1.65">${esc(d.accountingNotice || 'هذه الشاشة توثّق تسويات تحصيلات الدفع عند الاستلام محاسبيًا داخل OrderFlow فقط ولا تُجري تحويلًا بنكيًا تلقائيًا — يتم التحويل الفعلي عبر بوابة شركة الشحن أو تطبيق إنستاباي.')}</p>
         </div>
       </div>
     </div>
 
     <div class="grid-kpi">
-      ${kpi('رصيد جاهز للتسوية (بعد الرسوم)', fmtEGP(t.net), renderBadge('دفتر محاسبي', 'ok'))}
-      ${kpi('شحنات قيد التوصيل', fmtEGP(t.pending), renderBadge('لم تُحصَّل بعد', 'pr'))}
-      ${kpi('رسوم الشحن المخصومة', fmtEGP(t.fees), renderBadge('على الرصيد الحالي', 'wn'))}
+      ${kpi('رصيد جاهز للتسوية (بعد الرسوم)', fmtEGP(t.net), renderBadge('دفتر محاسبي', 'ok'), 'kpi-tone-ok', 'wallet')}
+      ${kpi('شحنات قيد التوصيل', fmtEGP(t.pending), renderBadge('لم تُحصَّل بعد', 'pr'), 'kpi-tone-pr', 'truck')}
+      ${kpi('رسوم الشحن المخصومة', fmtEGP(t.fees), renderBadge('على الرصيد الحالي', 'wn'), 'kpi-tone-wn', 'calc')}
       ${kpi('حساب الاستلام المرجعي (InstaPay)', `<span dir="ltr" style="font-size:17px">${ipa ? esc(ipa) : 'غير مُضاف'}</span>`,
-        ipa ? renderBadge('InstaPay مسجّل', 'ok') : '<a class="pr-tx" href="#/set" style="font-size:12.5px;font-weight:700">أضف حساب InstaPay ◂</a>')}
+        ipa ? renderBadge('InstaPay مسجّل', 'ok') : '<a class="pr-tx" href="#/set" style="font-size:12.5px;font-weight:700">أضف حساب InstaPay ◂</a>', 'kpi-tone-ac', 'smartphone')}
     </div>
 
-    <div class="grid-cards" style="margin-top:18px">
+    <div class="grid-cards cod-couriers-grid" style="margin-top:18px">
       ${d.couriers.map((c) => `
-        <div class="card">
-          <div class="row" style="margin-bottom:10px">
+        <div class="card cod-courier-card">
+          <div class="row cod-courier-head" style="margin-bottom:12px">
             <h3>${COURIER_TITLES[c.key]}</h3>
             <span class="sp"></span>
             ${renderBadge(c.cycle, 'pr')}
           </div>
-          <div class="row" style="padding:6px 0"><span class="mu">محصّل لم يُسوَّ بعد</span><span class="sp"></span><b>${fmtEGP(c.collected)}</b></div>
-          <div class="row" style="padding:6px 0"><span class="mu">قيد التوصيل</span><span class="sp"></span><b>${fmtEGP(c.pending)}</b></div>
-          <div class="row" style="padding:6px 0"><span class="mu">رسوم مخصومة</span><span class="sp"></span><b class="er-tx">− ${fmtEGP(c.fees)}</b></div>
-          <div class="row" style="padding:10px 0 0;border-top:1px solid var(--bd);margin-top:6px">
-            <b>صافي مستحق للتسوية</b><span class="sp"></span><b class="ok-tx" style="font-size:18px">${fmtEGP(c.net)}</b>
+          <div class="cod-courier-rows">
+            <div class="row" style="padding:6px 0"><span class="mu">محصّل لم يُسوَّ بعد</span><span class="sp"></span><b>${fmtEGP(c.collected)}</b></div>
+            <div class="row" style="padding:6px 0"><span class="mu">قيد التوصيل</span><span class="sp"></span><b>${fmtEGP(c.pending)}</b></div>
+            <div class="row" style="padding:6px 0"><span class="mu">رسوم مخصومة</span><span class="sp"></span><b class="er-tx">− ${fmtEGP(c.fees)}</b></div>
+            <div class="row" style="padding:10px 0 0;border-top:1px solid var(--bd);margin-top:6px">
+              <b>صافي مستحق للتسوية</b><span class="sp"></span><b class="ok-tx" style="font-size:18px">${fmtEGP(c.net)}</b>
+            </div>
           </div>
-          <button class="btn ${c.net > 0 ? 'btn-ac' : 'btn-gh'}" style="width:100%;margin-top:12px" data-a="payout-cod" data-k="${c.key}" ${c.net > 0 ? '' : 'disabled'}>
-            ${c.net > 0 ? '📝 تسجيل تسوية محاسبية (InstaPay)' : 'لا يوجد رصيد للتسوية حاليًا'}
+          <button class="btn ${c.net > 0 ? 'btn-ac' : 'btn-gh'} cod-courier-cta" style="width:100%" data-a="payout-cod" data-k="${c.key}" ${c.net > 0 ? '' : 'disabled'}>
+            ${c.net > 0 ? `${ico('checkCircle', 15)} تسجيل تسوية محاسبية (InstaPay)` : 'لا يوجد رصيد للتسوية حاليًا'}
           </button>
         </div>
       `).join('')}
@@ -1911,17 +1918,17 @@ views.cod = (d) => {
       </div>
       <div class="grid-equal" style="gap:14px">
         ${courierConns.map((cc) => `
-          <div style="border:1px solid var(--bd);border-radius:12px;padding:14px">
+          <div class="cod-api-tile">
             <div class="row" style="margin-bottom:8px">
               <b>${esc(cc.name)}</b>
               <span class="sp"></span>
               ${cc.status === 'connected' ? renderBadge('متصل بـ API ✓', 'ok') : cc.configured ? renderBadge('مفاتيح محفوظة', 'wn') : renderBadge('غير مربوط', '')}
             </div>
-            <p class="mu" style="font-size:12.5px;margin:0 0 10px">${esc(cc.description || '')}</p>
+            <p class="mu" style="font-size:12.5px;margin:0 0 12px">${esc(cc.description || '')}</p>
             ${cc.lastError ? `<p class="er-tx" style="font-size:12px;margin:0 0 10px">${esc(cc.lastError)}</p>` : ''}
-            <div class="row-wrap" style="gap:8px">
-              <button type="button" class="btn btn-ac btn-sm" data-a="config-courier-api" data-k="${esc(cc.courier)}">🔑 ${cc.configured ? 'تعديل مفاتيح API' : 'ربط API'}</button>
-              ${cc.configured && !me.isDemo ? `<button type="button" class="btn btn-gh btn-sm" data-a="test-courier-api" data-k="${esc(cc.courier)}">⚡ اختبار الاتصال</button>` : ''}
+            <div class="row-wrap" style="gap:8px;margin-top:auto">
+              <button type="button" class="btn btn-ac btn-sm" data-a="config-courier-api" data-k="${esc(cc.courier)}">${ico('key', 14)} ${cc.configured ? 'تعديل مفاتيح API' : 'ربط API'}</button>
+              ${cc.configured && !me.isDemo ? `<button type="button" class="btn btn-gh btn-sm" data-a="test-courier-api" data-k="${esc(cc.courier)}">${ico('zap', 14)} اختبار الاتصال</button>` : ''}
               ${cc.configured && !me.isDemo ? `<button type="button" class="btn btn-er btn-sm" data-a="delete-courier-api" data-k="${esc(cc.courier)}">فصل</button>` : ''}
             </div>
           </div>
@@ -3486,20 +3493,20 @@ views['admin/approvals'] = (d) => {
     </div>
 
     ${state.adminApprovalType !== 'orders' ? `
-      <div class="card" style="margin-bottom:18px">
-        <h3 style="margin-bottom:12px">📦 طابور مراجعة المنتجات (${fmtNum(prods.length)})</h3>
+      <div class="card prod-table-compact" style="margin-bottom:18px">
+        <h3 class="row" style="margin-bottom:12px;gap:8px">${ico('prod', 18)} <span>طابور مراجعة المنتجات (${fmtNum(prods.length)})</span></h3>
         ${prods.length ? renderTable(
           ['المنتج', 'المتجر', 'SKU', 'السعر / التكلفة', 'المخزون', 'حالة الاعتماد', 'إجراءات المراجعة'],
           prods.map((p) => [
-            `<div class="row" style="gap:10px">${renderProdThumb(p)}<div><b>${esc(p.name)}</b><br><small class="mu">${esc(p.cat || 'عام')}</small></div></div>`,
+            `<div class="row prod-cell-main" style="gap:9px">${renderProdThumb(p)}<div class="prod-cell-txt"><b>${esc(p.name)}</b><small class="mu">${esc(p.cat || 'عام')}</small></div></div>`,
             `<a class="pr-tx" href="#/admin/clients/${p.userId}"><b>${esc(p.storeName)}</b></a><br><small dir="ltr" class="mu">${esc(p.storePhone)}</small>`,
-            `<code dir="ltr">${esc(p.sku)}</code>`,
+            `<code class="sku-chip" dir="ltr">${esc(p.sku)}</code>`,
             `<b>${fmtEGP(p.price)}</b><br><small class="mu">تكلفة: ${fmtEGP(p.cost)}</small>`,
             `<b>${fmtNum(p.stock)}</b>`,
             renderApprovalBadge(p.approvalStatus, p.rejectReason),
-            `<div class="row" style="gap:6px;justify-content:flex-end">
-              ${p.approvalStatus !== 'approved' ? `<button class="btn btn-ok btn-sm" data-a="admin-approve" data-type="product" data-id="${p.id}">✓ اعتماد</button>` : ''}
-              ${p.approvalStatus !== 'rejected' ? `<button class="btn btn-er btn-sm" data-a="admin-reject" data-type="product" data-id="${p.id}" data-name="${esc(p.name)}">✕ رفض مع السبب</button>` : ''}
+            `<div class="tbl-actions" style="justify-content:flex-end">
+              ${p.approvalStatus !== 'approved' ? `<button class="btn btn-ok btn-xs" data-a="admin-approve" data-type="product" data-id="${p.id}">${ico('check', 13)} اعتماد</button>` : ''}
+              ${p.approvalStatus !== 'rejected' ? `<button class="btn btn-er btn-xs" data-a="admin-reject" data-type="product" data-id="${p.id}" data-name="${esc(p.name)}">${ico('x', 13)} رفض مع السبب</button>` : ''}
             </div>`
           ])
         ) : '<p class="mu ctr" style="padding:18px">لا توجد منتجات في هذا الطابور حاليًا.</p>'}
@@ -3507,8 +3514,8 @@ views['admin/approvals'] = (d) => {
     ` : ''}
 
     ${state.adminApprovalType !== 'products' ? `
-      <div class="card">
-        <h3 style="margin-bottom:12px">🧾 طابور مراجعة الطلبات (${fmtNum(ords.length)})</h3>
+      <div class="card ord-table-compact">
+        <h3 class="row" style="margin-bottom:12px;gap:8px">${ico('ord', 18)} <span>طابور مراجعة الطلبات (${fmtNum(ords.length)})</span></h3>
         ${ords.length ? renderTable(
           ['رقم الطلب', 'المتجر', 'السوق', 'العميل', 'المنتجات', 'الإجمالي', 'حالة الاعتماد', 'إجراءات المراجعة'],
           ords.map((o) => [
@@ -3516,12 +3523,12 @@ views['admin/approvals'] = (d) => {
             `<a class="pr-tx" href="#/admin/clients/${o.userId}"><b>${esc(o.storeName)}</b></a><br><small dir="ltr" class="mu">${esc(o.storePhone)}</small>`,
             renderMarketChip(o.market),
             `<b>${esc(o.customer)}</b><br><small class="mu">${esc(o.gov)}</small>`,
-            `<small>${esc(o.items || '—')}</small>`,
+            `<small class="ord-items-trim">${esc(o.items || '—')}</small>`,
             `<b>${fmtEGP(o.total)}</b>`,
             renderApprovalBadge(o.approvalStatus, o.rejectReason),
-            `<div class="row" style="gap:6px;justify-content:flex-end">
-              ${o.approvalStatus !== 'approved' ? `<button class="btn btn-ok btn-sm" data-a="admin-approve" data-type="order" data-id="${o.id}">✓ اعتماد</button>` : ''}
-              ${o.approvalStatus !== 'rejected' ? `<button class="btn btn-er btn-sm" data-a="admin-reject" data-type="order" data-id="${o.id}" data-name="طلب #${o.no}">✕ رفض مع السبب</button>` : ''}
+            `<div class="tbl-actions" style="justify-content:flex-end">
+              ${o.approvalStatus !== 'approved' ? `<button class="btn btn-ok btn-xs" data-a="admin-approve" data-type="order" data-id="${o.id}">${ico('check', 13)} اعتماد</button>` : ''}
+              ${o.approvalStatus !== 'rejected' ? `<button class="btn btn-er btn-xs" data-a="admin-reject" data-type="order" data-id="${o.id}" data-name="طلب #${o.no}">${ico('x', 13)} رفض مع السبب</button>` : ''}
             </div>`
           ])
         ) : '<p class="mu ctr" style="padding:18px">لا توجد طلبات في هذا الطابور حاليًا.</p>'}

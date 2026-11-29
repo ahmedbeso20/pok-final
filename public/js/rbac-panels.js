@@ -168,7 +168,7 @@
             <span class="sp"></span>
             <a class="btn btn-gh btn-sm" href="#/owner/moderators">${ico('customers', 15)} المشرفون</a>
             <a class="btn btn-ac btn-sm" href="#/owner/clients">${ico('store', 15)} مراجعة العملاء</a>
-            <button type="button" class="btn btn-gh btn-sm" data-a="open-2fa-modal" title="المصادقة الثنائية (2FA)">🛡️ 2FA ${me.totpEnabled ? '✓' : ''}</button>
+            <button type="button" class="btn btn-gh btn-sm" data-a="open-2fa-modal" title="المصادقة الثنائية (2FA)">${ico('shield', 14)} 2FA ${me.totpEnabled ? '✓' : ''}</button>
             <button type="button" class="btn btn-gh btn-icon" data-a="theme" aria-label="تبديل المظهر" title="تبديل المظهر"><span class="theme-ico-moon">${ico('moon', 17)}</span><span class="theme-ico-sun">${ico('sunMoon', 17)}</span></button>
             <button type="button" class="btn btn-gh btn-sm" data-a="logout">خروج</button>
           </div>
