@@ -184,11 +184,13 @@ module.exports = (r, app) => {
       WHERE ${whereSql} ORDER BY x.id DESC LIMIT 60`).all(...args).map((p) => ({
       ...model.productOf(p), userId: p.user_id, storeName: p.store_name, storePhone: p.user_phone
     }));
-    const orders = q(`SELECT x.*, u.store_name, u.phone AS user_phone
-      FROM orders x JOIN users u ON u.id = x.user_id
-      WHERE ${whereSql} ORDER BY x.id DESC LIMIT 60`).all(...args).map((o) => ({
-      ...model.orderOf(o), userId: o.user_id, storeName: o.store_name, storePhone: o.user_phone
-    }));
+    const orders = model.attachOrderImages(
+      q(`SELECT x.*, u.store_name, u.phone AS user_phone
+        FROM orders x JOIN users u ON u.id = x.user_id
+        WHERE ${whereSql} ORDER BY x.id DESC LIMIT 60`).all(...args).map((o) => ({
+        ...model.orderOf(o), userId: o.user_id, storeName: o.store_name, storePhone: o.user_phone
+      }))
+    );
     if (orders.length > 0 && logPiiAccess) {
       logPiiAccess({ actorId: user.id, ownerUserId: null, action: 'moderator_view_approvals_orders', targetType: 'order', count: orders.length, ip });
     }

@@ -33,7 +33,9 @@ export default function ProductsPage() {
   const [stock, setStock] = useState('10');
   const [markets, setMarkets] = useState<string[]>(['a', 'n']);
   const [image, setImage] = useState('');
+  const [mktImageUrl, setMktImageUrl] = useState('');
   const [uploadingImg, setUploadingImg] = useState(false);
+  const [fetchingMktImg, setFetchingMktImg] = useState(false);
 
   const [csvText, setCsvText] = useState('');
   const [showCsv, setShowCsv] = useState(false);
@@ -68,6 +70,7 @@ export default function ProductsPage() {
     setStock('10');
     setMarkets(['a', 'n']);
     setImage('');
+    setMktImageUrl('');
   }
 
   function openNewForm() {
@@ -88,6 +91,7 @@ export default function ProductsPage() {
     setStock(String(p.stock));
     setMarkets(MARKET_KEYS.filter((k) => (p.markets || '').includes(k)));
     setImage(p.image || '');
+    setMktImageUrl('');
     setShowForm(true);
     setShowCsv(false);
     setNotice('');
@@ -118,6 +122,29 @@ export default function ProductsPage() {
     } finally {
       setUploadingImg(false);
       e.target.value = '';
+    }
+  }
+
+  async function fetchMarketplaceImage() {
+    const target = (mktImageUrl || image).trim();
+    if (!target) {
+      setError('الصق رابط المنتج على أمازون أو نون أو جوميا أولًا');
+      return;
+    }
+    setFetchingMktImg(true);
+    setError('');
+    setNotice('');
+    try {
+      const res = await api.post<{ imageUrl?: string; title?: string }>('/api/products/fetch-marketplace-image', { url: target });
+      if (res.imageUrl) {
+        setImage(res.imageUrl);
+        if (!name.trim() && res.title) setName(res.title);
+        setNotice('تم جلب صورة المنتج الأصلية من المنصة بنجاح ✓');
+      }
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'تعذّر جلب الصورة من هذا الرابط');
+    } finally {
+      setFetchingMktImg(false);
     }
   }
 
@@ -364,28 +391,55 @@ export default function ProductsPage() {
                 })}
               </div>
             </div>
-            <div className="md:col-span-2 flex items-center justify-end gap-2">
-              <label className="of-btn of-btn-secondary of-btn-sm cursor-pointer">
-                <Icon name="upload" size={14} />
-                <span>{uploadingImg ? 'جارٍ الرفع...' : 'رفع صورة'}</span>
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  className="hidden"
-                  onChange={(e) => void handleImagePick(e)}
-                />
+            <div className="md:col-span-5">
+              <label className="text-xs font-bold block mb-1.5 text-[var(--ink-secondary)]">
+                صورة المنتج الحقيقية (رابط أمازون / نون / جوميا / ترينديول أو رابط الصورة المباشر)
               </label>
-              {image && (
-                <img
-                  src={image}
-                  alt="معاينة المنتج"
-                  className="h-10 w-10 rounded-[10px] object-cover border border-[var(--border)]"
+              <div className="flex flex-wrap items-center gap-2">
+                {image && (
+                  <img
+                    src={image}
+                    alt="معاينة المنتج"
+                    referrerPolicy="no-referrer"
+                    className="h-10 w-10 rounded-[10px] object-contain bg-white p-0.5 border border-[var(--border)] shrink-0"
+                  />
+                )}
+                <input
+                  dir="ltr"
+                  className="of-input flex-1 min-w-[220px]"
+                  placeholder="الصق رابط صفحة المنتج على أمازون أو نون أو جوميا أو رابط الصورة المباشر..."
+                  value={mktImageUrl || image}
+                  onChange={(e) => {
+                    setMktImageUrl(e.target.value);
+                    if (/\.(jpe?g|png|webp|gif)(\?|$)/i.test(e.target.value) || e.target.value.startsWith('/')) {
+                      setImage(e.target.value);
+                    }
+                  }}
                 />
-              )}
-              <button type="submit" className="of-btn of-btn-accent of-btn-sm">
-                <Icon name="check" size={15} />
-                <span>{editingId ? 'حفظ التعديلات' : 'حفظ المنتج'}</span>
-              </button>
+                <button
+                  type="button"
+                  disabled={fetchingMktImg}
+                  onClick={() => void fetchMarketplaceImage()}
+                  className="of-btn of-btn-secondary of-btn-sm"
+                >
+                  <Icon name="download" size={14} />
+                  <span>{fetchingMktImg ? 'جارٍ الجلب...' : 'جلب الصورة من المنصة'}</span>
+                </button>
+                <label className="of-btn of-btn-secondary of-btn-sm cursor-pointer">
+                  <Icon name="upload" size={14} />
+                  <span>{uploadingImg ? 'جارٍ الرفع...' : 'رفع صورة'}</span>
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    className="hidden"
+                    onChange={(e) => void handleImagePick(e)}
+                  />
+                </label>
+                <button type="submit" className="of-btn of-btn-accent of-btn-sm">
+                  <Icon name="check" size={15} />
+                  <span>{editingId ? 'حفظ التعديلات' : 'حفظ المنتج'}</span>
+                </button>
+              </div>
             </div>
           </div>
         </form>
@@ -494,11 +548,12 @@ export default function ProductsPage() {
                             <img
                               src={p.image}
                               alt={p.name}
-                              className="h-10 w-10 rounded-[11px] object-cover border border-[var(--border)] shrink-0"
+                              referrerPolicy="no-referrer"
+                              className="h-11 w-11 rounded-[11px] object-contain bg-white p-0.5 border border-[var(--border)] shadow-[0_1px_2px_rgba(11,29,51,0.08)] shrink-0"
                             />
                           ) : (
                             <span
-                              className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] ${
+                              className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[11px] ${
                                 ICON_BG_PALETTE[idx % ICON_BG_PALETTE.length]
                               }`}
                             >

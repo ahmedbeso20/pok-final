@@ -6,18 +6,15 @@ const { nowIso } = require('./util');
 const DAY = 86400000;
 const arNum = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
 
-const svgThumb = (bg, fg, paths) =>
-  `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96"><rect width="96" height="96" rx="22" fill="${bg}"/><g transform="translate(24 24) scale(2)" fill="none" stroke="${fg}" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">${paths}</g></svg>`)}`;
-
-// [الاسم، SKU، الأسواق، السعر، المخزون، التكلفة، الفئة، الصورة]
+// [الاسم، SKU، الأسواق، السعر، المخزون، التكلفة، الفئة، الصورة الحقيقية]
 const PRODUCTS = [
-  ['سماعة بلوتوث لاسلكية عازلة للضوضاء', '101-BT', 'anj', 450, 4, 250, 'إلكترونيات', svgThumb('#E6F2FD', '#0B57A4', '<path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/>')],
-  ['حافظة هاتف مقاومة للصدمات شفاف', '220-CS', 'an', 95, 12, 35, 'إكسسوارات', svgThumb('#E6F7F1', '#047857', '<rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/>')],
-  ['شاحن سريع Gan بقدرة ٦٥ واط', '330-CH', 'aj', 320, 8, 185, 'إلكترونيات', svgThumb('#FEF4E2', '#B45309', '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>')],
-  ['ساعة ذكية رياضية ضد الماء IP68', '410-SW', 'anj', 990, 38, 610, 'ساعات ذكية', svgThumb('#E6F2FD', '#0B57A4', '<circle cx="12" cy="12" r="6"/><polyline points="12 10 12 12 13 13"/><path d="m16.13 7.66-.81-4.05a2 2 0 0 0-2-1.61h-2.68a2 2 0 0 0-2 1.61l-.78 4.05"/><path d="m7.88 16.36.8 4a2 2 0 0 0 2 1.61h2.72a2 2 0 0 0 2-1.61l.81-4.05"/>')],
-  ['كابل شحن قماشي USB-C سريع ٢ متر', '505-CB', 'an', 75, 115, 25, 'إكسسوارات', svgThumb('#EDF2F8', '#334E68', '<path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/>')],
-  ['باور بانك ٢٠٠٠٠ مللي أمبير شحن فائق', '612-PB', 'anj', 680, 26, 410, 'إلكترونيات', svgThumb('#E6F7F1', '#047857', '<rect width="16" height="10" x="2" y="7" rx="2" ry="2"/><line x1="22" x2="22" y1="11" y2="13"/><line x1="6" x2="6" y1="11" y2="13"/><line x1="10" x2="10" y1="11" y2="13"/>')],
-  ['حامل لابتوب ألومنيوم قابل للطي', '718-ST', 'nj', 260, 19, 130, 'مكتب', svgThumb('#E6F2FD', '#0B57A4', '<path d="M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9m16 0H4m16 0 1.28 2.55a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45L4 16"/>')]
+  ['سماعة بلوتوث لاسلكية عازلة للضوضاء', '101-BT', 'anj', 450, 4, 250, 'إلكترونيات', '/assets/products/headphones.jpg'],
+  ['حافظة هاتف مقاومة للصدمات شفاف', '220-CS', 'an', 95, 12, 35, 'إكسسوارات', '/assets/products/phone-case.jpg'],
+  ['شاحن سريع Gan بقدرة ٦٥ واط', '330-CH', 'aj', 320, 8, 185, 'إلكترونيات', '/assets/products/gan-charger.jpg'],
+  ['ساعة ذكية رياضية ضد الماء IP68', '410-SW', 'anj', 990, 38, 610, 'ساعات ذكية', '/assets/products/smartwatch.jpg'],
+  ['كابل شحن قماشي USB-C سريع ٢ متر', '505-CB', 'an', 75, 115, 25, 'إكسسوارات', '/assets/products/usbc-cable.jpg'],
+  ['باور بانك ٢٠٠٠٠ مللي أمبير شحن فائق', '612-PB', 'anj', 680, 26, 410, 'إلكترونيات', '/assets/products/powerbank.jpg'],
+  ['حامل لابتوب ألومنيوم قابل للطي', '718-ST', 'nj', 260, 19, 130, 'مكتب', '/assets/products/laptop-stand.jpg']
 ];
 
 const RETURN_REASONS = [
@@ -105,7 +102,7 @@ function seedDemo({ q, tx, cipher }, uid) {
     rows.sort((a, b) => a.t - b.t);
     const insCustomer = q('INSERT INTO customers (user_id,name,phone,phone_hash,email,gov,address,notes,tags,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)');
     const insOrder = q("INSERT INTO orders (user_id,no,market,customer,customer_id,phone,phone_hash,gov,address,pay,courier,total,cost_total,ship_fee,status,items,approval_status,return_reason,source,delivered_at,created_at,settled_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'seed',?,?,?)");
-    const insItem = q('INSERT INTO order_items (order_id,product_id,name,qty,price,cost) VALUES (?,?,?,?,?,?)');
+    const insItem = q('INSERT INTO order_items (order_id,product_id,name,qty,price,cost,image) VALUES (?,?,?,?,?,?,?)');
 
     const custByName = new Map();
     let custSeq = 0;
@@ -135,7 +132,7 @@ function seedDemo({ q, tx, cipher }, uid) {
 
       const retReason = o.status === 3 ? RETURN_REASONS[i % RETURN_REASONS.length] : '';
       const info = insOrder.run(uid, 1001 + i, o.market, cust.encName, cust.id, cust.encPh, cust.phH, o.gov, '', o.pay, o.courier, total, cost, COURIERS[o.courier].fee, o.status, parts.join(' + '), 'approved', retReason, deliveredAt, createdAt, settled);
-      for (const [pi, qty] of o.lines) insItem.run(Number(info.lastInsertRowid), ids[pi], PRODUCTS[pi][0], qty, PRODUCTS[pi][3], PRODUCTS[pi][5]);
+      for (const [pi, qty] of o.lines) insItem.run(Number(info.lastInsertRowid), ids[pi], PRODUCTS[pi][0], qty, PRODUCTS[pi][3], PRODUCTS[pi][5], PRODUCTS[pi][7]);
     });
 
     const pStart = new Date(now - 12 * DAY).toISOString();

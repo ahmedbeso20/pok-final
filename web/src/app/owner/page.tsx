@@ -75,6 +75,7 @@ interface ApprovalRow {
   customer?: string;
   gov?: string;
   items?: string;
+  itemImage?: string;
   total?: number;
   createdAt?: string;
   storeName?: string;
@@ -890,7 +891,8 @@ export default function OwnerPanelPage() {
                                   <img
                                     src={p.image}
                                     alt={p.name || 'منتج'}
-                                    className="h-10 w-10 rounded-[11px] object-cover border border-[var(--border)] shrink-0"
+                                    referrerPolicy="no-referrer"
+                                    className="h-10 w-10 rounded-[10px] object-contain bg-white p-0.5 border border-[var(--border)] shrink-0"
                                   />
                                 ) : (
                                   <span className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] ${iconBg}`}>
@@ -1030,8 +1032,20 @@ export default function OwnerPanelPage() {
                               <div className="font-bold text-[var(--ink)]">{o.customer || '—'}</div>
                               {o.gov && <div className="text-[11.5px] text-[var(--muted)]">{o.gov}</div>}
                             </td>
-                            <td className="max-w-[220px] truncate text-xs text-[var(--ink-secondary)]" title={o.items}>
-                              {o.items || '—'}
+                            <td className="max-w-[240px]">
+                              <div className="flex items-center gap-2">
+                                {o.itemImage && (
+                                  <img
+                                    src={o.itemImage}
+                                    alt={o.items || 'منتج'}
+                                    referrerPolicy="no-referrer"
+                                    className="h-9 w-9 rounded-[9px] object-contain bg-white p-0.5 border border-[var(--border)] shrink-0"
+                                  />
+                                )}
+                                <span className="truncate text-xs text-[var(--ink-secondary)]" title={o.items}>
+                                  {o.items || '—'}
+                                </span>
+                              </div>
                             </td>
                             <td className="num-display font-extrabold text-[var(--ink)] whitespace-nowrap">
                               {fmtEGP(o.total)}

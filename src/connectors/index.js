@@ -153,6 +153,96 @@ function parseTsv(rawText) {
 }
 
 /**
+ * تنظيف والتحقق من روابط صور المنتجات القادمة من المنصات (أمازون، نون، جوميا، ترينديول، كنز)
+ * يقبل روابط https:// العامة فقط ويرفض الروابط المحلية أو data:image/svg+xml
+ */
+function cleanMarketplaceImageUrl(raw) {
+  if (!raw) return '';
+  let s = String(raw).trim();
+  if (!s) return '';
+  if (s.startsWith('//')) s = `https:${s}`;
+  if (s.startsWith('http://')) s = `https://${s.slice(7)}`;
+  if (!/^https:\/\/[^\s"'<>]+$/i.test(s) || s.length > 2048) return '';
+  try {
+    const u = new URL(s);
+    const host = u.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+    if (!host || host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal')) return '';
+    if (net.isIP(host) && isPrivateOrReservedIp(host)) return '';
+    return u.toString();
+  } catch {
+    return '';
+  }
+}
+
+/** استخراج أفضل رابط صورة منتج حقيقية من أي كائن منتج أو بند طلب وارد من المنصات */
+function extractMarketplaceImage(obj) {
+  if (!obj) return '';
+  if (typeof obj === 'string') return cleanMarketplaceImageUrl(obj);
+  if (Array.isArray(obj)) {
+    const candidates = obj
+      .map((entry) => {
+        if (typeof entry === 'string') return { url: cleanMarketplaceImageUrl(entry), priority: 1, width: 0 };
+        if (entry && typeof entry === 'object') {
+          const url = cleanMarketplaceImageUrl(entry.link || entry.url || entry.src || entry.imageUrl || entry.image_url || entry.image);
+          const isMain = String(entry.variant || '').toUpperCase() === 'MAIN'
+            || entry.primary === true
+            || entry.isPrimary === true
+            || entry.is_main === true
+            || entry.role === 'main';
+          return { url, priority: isMain ? 10 : 1, width: Number(entry.width || 0) || 0 };
+        }
+        return { url: '', priority: 0, width: 0 };
+      })
+      .filter((x) => x.url);
+    candidates.sort((a, b) => (b.priority - a.priority) || (b.width - a.width));
+    return candidates[0]?.url || '';
+  }
+  if (typeof obj !== 'object') return '';
+
+  const directKeys = [
+    'mainImage', 'main_image', 'imageUrl', 'image_url', 'image',
+    'productImage', 'product_image', 'skuImage', 'sku_image',
+    'thumbnail', 'thumbnailUrl', 'thumbnail_url', 'thumb', 'photo', 'picture'
+  ];
+  for (const k of directKeys) {
+    const val = obj[k];
+    if (!val) continue;
+    const found = extractMarketplaceImage(val);
+    if (found) return found;
+  }
+  const listKeys = ['images', 'media', 'pictures', 'photos', 'gallery', 'thumbnails'];
+  for (const k of listKeys) {
+    const val = obj[k];
+    if (!val) continue;
+    const found = extractMarketplaceImage(val);
+    if (found) return found;
+  }
+  if (obj.link || obj.url || obj.src) {
+    return cleanMarketplaceImageUrl(obj.link || obj.url || obj.src);
+  }
+  return '';
+}
+
+/** استخراج الصورة الرئيسية الأعلى دقة من استجابة Amazon SP-API Catalog Items v2022-04-01 */
+function extractAmazonCatalogMainImage(item) {
+  if (!item || typeof item !== 'object') return '';
+  const groups = Array.isArray(item.images) ? item.images : [];
+  const allImgs = [];
+  for (const g of groups) {
+    if (Array.isArray(g?.images)) allImgs.push(...g.images);
+    else if (g && (g.link || g.url)) allImgs.push(g);
+  }
+  const best = extractMarketplaceImage(allImgs);
+  if (best) return best;
+  const summaries = Array.isArray(item.summaries) ? item.summaries : [];
+  for (const s of summaries) {
+    const link = extractMarketplaceImage(s?.mainImage || s?.image);
+    if (link) return link;
+  }
+  return '';
+}
+
+/**
  * فحص عناوين IPv4/IPv6 الخاصة أو المحلية أو المحجوزة (لمنع SSRF و DNS Rebinding)
  */
 function isPrivateOrReservedIp(rawIp) {
@@ -622,16 +712,44 @@ const ADAPTERS = {
         if (!rawDoc.ok || !rawDoc.text) return [];
 
         const parsed = parseTsv(rawDoc.text);
-        return parsed.map((row) => ({
-          sku: String(row['seller-sku'] || row.sku || '').trim(),
-          name: String(row['item-name'] || row.title || row['seller-sku'] || 'منتج أمازون').trim(),
-          price: Number(row.price || 0) || 0,
-          stock: Math.max(0, Number(row.quantity || 0) || 0),
-          cat: /amazon/i.test(String(row['fulfillment-channel'] || '')) ? 'أمازون FBA' : 'أمازون مصر'
-        })).filter((p) => p.sku);
+        return parsed.map((row) => {
+          const asin = String(row.asin1 || row['product-id'] || row.asin || '').trim();
+          const image = cleanMarketplaceImageUrl(row['image-url'] || row['main-image-url'] || row.image || '');
+          return {
+            sku: String(row['seller-sku'] || row.sku || '').trim(),
+            externalId: asin,
+            asin,
+            image,
+            name: String(row['item-name'] || row.title || row['seller-sku'] || 'منتج أمازون').trim(),
+            price: Number(row.price || 0) || 0,
+            stock: Math.max(0, Number(row.quantity || 0) || 0),
+            cat: /amazon/i.test(String(row['fulfillment-channel'] || '')) ? 'أمازون FBA' : 'أمازون مصر'
+          };
+        }).filter((p) => p.sku);
       } catch {
         return [];
       }
+    },
+
+    /** جلب صور المنتجات الرسمية عالية الدقة من Amazon Catalog Items API v2022-04-01 بدُفعات ASIN (حتى 20 ASIN في الطلب) */
+    async pullCatalogImagesByAsin(base, mpId, asins, headers, fetchFn) {
+      const imageByAsin = new Map();
+      const cleanAsins = [...new Set((asins || []).map((a) => String(a || '').trim().toUpperCase()).filter((a) => /^[A-Z0-9]{10}$/.test(a)))].slice(0, 60);
+      for (let i = 0; i < cleanAsins.length; i += 20) {
+        const chunk = cleanAsins.slice(i, i + 20);
+        try {
+          const url = `${base}/catalog/2022-04-01/items?marketplaceIds=${encodeURIComponent(mpId)}&identifiers=${encodeURIComponent(chunk.join(','))}&identifiersType=ASIN&includedData=images,summaries`;
+          const res = await callJson(fetchFn, url, { headers });
+          if (!res.ok || !res.data) continue;
+          const items = Array.isArray(res.data.items) ? res.data.items : (Array.isArray(res.data.payload?.items) ? res.data.payload.items : []);
+          for (const item of items) {
+            const asin = String(item?.asin || '').trim().toUpperCase();
+            const img = extractAmazonCatalogMainImage(item);
+            if (asin && img) imageByAsin.set(asin, img);
+          }
+        } catch { /* اختياري — لا نوقف المزامنة عند غياب صلاحية Catalog API */ }
+      }
+      return imageByAsin;
     },
 
     async test(creds, env, fetchFn, ctx = {}) {
@@ -690,14 +808,14 @@ const ADAPTERS = {
         if (!nextOrdersToken) break;
       }
 
-      // 1) سحب الكتالوج الكامل (FBA + FBM + الأسعار الحقيقية) من Reports API
+      // 1) سحب الكتالوج الكامل (FBA + FBM + الأسعار والصور الحقيقية) من Reports API
       const productBySku = new Map();
       const reportProducts = await this.pullListingsReport(base, mpId, invHeaders, fetchFn, ctx);
       for (const p of reportProducts) {
         productBySku.set(p.sku, p);
       }
 
-      // 2) دمج كميات مخزون FBA اللحظية مع الحفاظ على الأسعار الفعلية من التقرير
+      // 2) دمج كميات مخزون FBA اللحظية مع الحفاظ على الأسعار و ASIN والصور من التقرير
       let nextInvToken = null;
       for (let page = 0; page < 20; page++) {
         const invUrl = nextInvToken
@@ -712,8 +830,13 @@ const ADAPTERS = {
           const prev = productBySku.get(sku);
           const stock = Math.max(0, Number(p.inventoryDetails?.fulfillableQuantity ?? p.totalQuantity ?? 0) || 0);
           const price = Number(p.price || 0) || (prev ? prev.price : 0);
+          const asin = String(p.asin || prev?.asin || '').trim();
+          const image = extractMarketplaceImage(p) || prev?.image || '';
           productBySku.set(sku, {
             sku,
+            externalId: asin || prev?.externalId || '',
+            asin,
+            image,
             name: String(p.productName || prev?.name || sku || 'منتج أمازون').trim(),
             price,
             stock,
@@ -724,11 +847,11 @@ const ADAPTERS = {
         if (!nextInvToken) break;
       }
 
-      // 3) محاولة جلب السعر الحقيقي عبر Listings Items API لأي منتج FBA بلا سعر (حد أقصى 15 منتجًا في المزامنة)
-      let priceLookups = 0;
+      // 3) جلب السعر والصورة الرئيسية الحقيقية عبر Listings Items API لأي منتج بلا سعر أو صورة (حد أقصى 20 منتجًا)
+      let listingLookups = 0;
       for (const p of productBySku.values()) {
-        if (p.price > 0 || priceLookups >= 15 || !creds.sellerId) continue;
-        priceLookups++;
+        if ((p.price > 0 && p.image) || listingLookups >= 20 || !creds.sellerId) continue;
+        listingLookups++;
         try {
           const lRes = await callJson(
             fetchFn,
@@ -736,13 +859,18 @@ const ADAPTERS = {
             { headers: invHeaders }
           );
           if (lRes.ok && lRes.data) {
-            const offerPrice = Number(lRes.data.offers?.[0]?.price?.amount ?? lRes.data.summaries?.[0]?.price?.amount ?? 0);
-            if (offerPrice > 0) p.price = round2(offerPrice);
+            const summary = lRes.data.summaries?.[0];
+            const offerPrice = Number(lRes.data.offers?.[0]?.price?.amount ?? summary?.price?.amount ?? 0);
+            if (offerPrice > 0 && !(p.price > 0)) p.price = round2(offerPrice);
+            if (!p.asin && summary?.asin) {
+              p.asin = String(summary.asin).trim();
+              p.externalId = p.asin;
+            }
+            const mainImg = extractMarketplaceImage(summary?.mainImage) || extractMarketplaceImage(lRes.data);
+            if (mainImg && !p.image) p.image = mainImg;
           }
         } catch { /* اختياري */ }
       }
-
-      const products = [...productBySku.values()];
 
       const orders = [];
       for (const o of rawOrders) {
@@ -766,8 +894,17 @@ const ADAPTERS = {
                 const unitPrice = qty > 0 && lineAmt > 0 ? round2(lineAmt / qty) : round2(lineAmt);
                 itemsLineSum += lineAmt;
                 shippingCharge += Number(it.ShippingPrice?.Amount || 0) || 0;
+                const sku = String(it.SellerSKU || it.ASIN || '').trim();
+                const asin = String(it.ASIN || '').trim();
+                const prodHit = productBySku.get(sku);
+                if (prodHit && !prodHit.asin && asin) {
+                  prodHit.asin = asin;
+                  prodHit.externalId = asin;
+                }
                 return {
-                  sku: String(it.SellerSKU || it.ASIN || '').trim(),
+                  sku,
+                  asin,
+                  image: extractMarketplaceImage(it) || prodHit?.image || '',
                   name: String(it.Title || it.SellerSKU || 'منتج أمازون').trim(),
                   qty,
                   price: unitPrice
@@ -805,6 +942,35 @@ const ADAPTERS = {
         });
       }
 
+      // 4) استكمال صور المنتجات والطلبات الرسمية من Amazon Catalog Items API v2022-04-01 باستخدام ASIN
+      const missingImageAsins = [];
+      for (const p of productBySku.values()) {
+        if (!p.image && p.asin) missingImageAsins.push(p.asin);
+      }
+      for (const ord of orders) {
+        for (const it of ord.orderItems || []) {
+          if (!it.image && it.asin) missingImageAsins.push(it.asin);
+        }
+      }
+      if (missingImageAsins.length) {
+        const imageByAsin = await this.pullCatalogImagesByAsin(base, mpId, missingImageAsins, invHeaders, fetchFn);
+        for (const p of productBySku.values()) {
+          if (!p.image && p.asin) {
+            const hit = imageByAsin.get(p.asin.toUpperCase());
+            if (hit) p.image = hit;
+          }
+        }
+        for (const ord of orders) {
+          for (const it of ord.orderItems || []) {
+            if (!it.image) {
+              const prodHit = productBySku.get(it.sku);
+              it.image = (it.asin && imageByAsin.get(it.asin.toUpperCase())) || prodHit?.image || '';
+            }
+          }
+        }
+      }
+
+      const products = [...productBySku.values()];
       return { products, orders };
     },
 
@@ -1011,6 +1177,8 @@ const ADAPTERS = {
 
       const products = rawProducts.map((p) => ({
         sku: String(p.partner_sku || p.sku || '').trim(),
+        externalId: String(p.noon_sku || p.sku_config || p.id || '').trim(),
+        image: extractMarketplaceImage(p),
         name: String(p.title || p.name || p.partner_sku || 'منتج نون').trim(),
         price: Number(p.sale_price ?? p.offer_price ?? p.price ?? 0) || 0,
         cost: Number(p.cost || 0) || 0,
@@ -1018,14 +1186,20 @@ const ADAPTERS = {
         cat: String(p.category || 'نون مصر')
       })).filter((p) => p.sku);
 
+      const noonImgBySku = new Map(products.filter((p) => p.image).map((p) => [p.sku.toLowerCase(), p.image]));
+
       const orders = rawOrders.map((o) => {
         const rawItems = Array.isArray(o.items) ? o.items : (Array.isArray(o.order_items) ? o.order_items : []);
-        const orderItems = rawItems.map((it) => ({
-          sku: String(it.partner_sku || it.sku || '').trim(),
-          name: String(it.title || it.name || it.partner_sku || 'منتج نون').trim(),
-          qty: Math.max(1, Number(it.quantity ?? it.qty ?? 1)),
-          price: Number(it.unit_price ?? it.price ?? 0) || 0
-        }));
+        const orderItems = rawItems.map((it) => {
+          const sku = String(it.partner_sku || it.sku || '').trim();
+          return {
+            sku,
+            image: extractMarketplaceImage(it) || noonImgBySku.get(sku.toLowerCase()) || '',
+            name: String(it.title || it.name || it.partner_sku || 'منتج نون').trim(),
+            qty: Math.max(1, Number(it.quantity ?? it.qty ?? 1)),
+            price: Number(it.unit_price ?? it.price ?? 0) || 0
+          };
+        });
         const status = normalizeMarketplaceStatus(o.status || o.order_status);
         const itemsText = orderItems.length
           ? orderItems.map((it) => `${it.name}${it.qty > 1 ? ` ×${it.qty}` : ''}`).join(' + ').slice(0, 240)
@@ -1228,6 +1402,7 @@ const ADAPTERS = {
       for (const p of rawProducts) {
         const baseName = typeof p.name === 'object' ? (p.name?.value || '') : (p.name || p.title || '');
         const cat = String(p.category?.name || p.category || 'جوميا مصر').trim();
+        const parentImg = extractMarketplaceImage(p);
         if (Array.isArray(p.variations) && p.variations.length) {
           for (const v of p.variations) {
             const sku = String(v.sellerSku || v.sku || v.id || '').trim();
@@ -1237,6 +1412,8 @@ const ADAPTERS = {
             const varLabel = v.variation ? ` (${v.variation})` : '';
             productMap.set(sku, {
               sku,
+              externalId: String(v.id || p.id || '').trim(),
+              image: extractMarketplaceImage(v) || parentImg,
               name: String(`${baseName || sku}${varLabel}`).trim(),
               price: Number(rawPrice) || 0,
               stock,
@@ -1250,6 +1427,8 @@ const ADAPTERS = {
           const stock = stockBySku.has(sku) ? stockBySku.get(sku) : Math.max(0, Number(p.stock ?? p.quantity ?? 0) || 0);
           productMap.set(sku, {
             sku,
+            externalId: String(p.id || '').trim(),
+            image: parentImg,
             name: String(baseName || sku || 'منتج جوميا').trim(),
             price: Number(rawPrice) || 0,
             stock,
@@ -1258,6 +1437,7 @@ const ADAPTERS = {
         }
       }
       const products = [...productMap.values()];
+      const jumiaImgBySku = new Map(products.filter((p) => p.image).map((p) => [p.sku.toLowerCase(), p.image]));
 
       // 4) سحب تفاصيل عناصر الطلبات من /orders/items
       const itemsByOrderId = new Map();
@@ -1284,12 +1464,16 @@ const ADAPTERS = {
         const oid = String(o.id || '').trim();
         const externalRef = String(o.number || oid || '').trim();
         const rawIts = itemsByOrderId.get(oid) || (Array.isArray(o.items) ? o.items : []);
-        const orderItems = rawIts.map((it) => ({
-          sku: String(it.sellerSku || it.product?.sellerSku || it.sku || '').trim(),
-          name: String(it.product?.name || it.name || it.sellerSku || 'منتج جوميا').trim(),
-          qty: Math.max(1, Number(it.quantity ?? it.qty ?? 1)),
-          price: Number(it.paidPriceLocal ?? it.itemPriceLocal ?? it.price?.value ?? it.price ?? 0) || 0
-        }));
+        const orderItems = rawIts.map((it) => {
+          const sku = String(it.sellerSku || it.product?.sellerSku || it.sku || '').trim();
+          return {
+            sku,
+            image: extractMarketplaceImage(it.product) || extractMarketplaceImage(it) || jumiaImgBySku.get(sku.toLowerCase()) || '',
+            name: String(it.product?.name || it.name || it.sellerSku || 'منتج جوميا').trim(),
+            qty: Math.max(1, Number(it.quantity ?? it.qty ?? 1)),
+            price: Number(it.paidPriceLocal ?? it.itemPriceLocal ?? it.price?.value ?? it.price ?? 0) || 0
+          };
+        });
         const itemsText = orderItems.length
           ? orderItems.map((it) => `${it.name}${it.qty > 1 ? ` ×${it.qty}` : ''}`).join(' + ').slice(0, 240)
           : `طلب جوميا #${externalRef}`;
@@ -1455,21 +1639,29 @@ const ADAPTERS = {
 
       const products = rawProducts.map((p) => ({
         sku: String(p.stockCode || p.barcode || p.productCode || '').trim(),
+        externalId: String(p.productCode || p.id || '').trim(),
+        image: extractMarketplaceImage(p),
         name: String(p.title || p.stockCode || 'منتج ترينديول').trim(),
         price: Number(p.salePrice ?? p.listPrice ?? 0) || 0,
         stock: Math.max(0, Number(p.quantity ?? 0) || 0),
         cat: String(p.categoryName || 'ترينديول').trim()
       })).filter((p) => p.sku);
 
+      const trendyolImgBySku = new Map(products.filter((p) => p.image).map((p) => [p.sku.toLowerCase(), p.image]));
+
       const orders = rawOrders.map((o) => {
         const orderNo = String(o.orderNumber || o.shipmentPackageId || o.id || '').trim();
         const rawLines = Array.isArray(o.lines) ? o.lines : [];
-        const orderItems = rawLines.map((l) => ({
-          sku: String(l.merchantSku || l.stockCode || l.barcode || '').trim(),
-          name: String(l.productName || l.merchantSku || 'منتج ترينديول').trim(),
-          qty: Math.max(1, Number(l.quantity || 1)),
-          price: Number(l.lineUnitPrice ?? l.price ?? l.amount ?? 0) || 0
-        }));
+        const orderItems = rawLines.map((l) => {
+          const sku = String(l.merchantSku || l.stockCode || l.barcode || '').trim();
+          return {
+            sku,
+            image: extractMarketplaceImage(l) || trendyolImgBySku.get(sku.toLowerCase()) || '',
+            name: String(l.productName || l.merchantSku || 'منتج ترينديول').trim(),
+            qty: Math.max(1, Number(l.quantity || 1)),
+            price: Number(l.lineUnitPrice ?? l.price ?? l.amount ?? 0) || 0
+          };
+        });
         const itemsText = orderItems.length
           ? orderItems.map((it) => `${it.name}${it.qty > 1 ? ` ×${it.qty}` : ''}`).join(' + ').slice(0, 240)
           : `طلب ترينديول #${orderNo}`;
@@ -1611,6 +1803,8 @@ const ADAPTERS = {
 
       const products = rawProducts.map((p) => ({
         sku: String(p.sku || p.id || '').trim(),
+        externalId: String(p.id || '').trim(),
+        image: extractMarketplaceImage(p),
         name: String(p.name || p.title || 'منتج كنز').trim(),
         price: Number(p.price || 0) || 0,
         cost: Number(p.cost || 0) || 0,
@@ -1618,14 +1812,20 @@ const ADAPTERS = {
         cat: String(p.category || 'كنز مصر').trim()
       })).filter((p) => p.sku);
 
+      const kenzzImgBySku = new Map(products.filter((p) => p.image).map((p) => [p.sku.toLowerCase(), p.image]));
+
       const orders = rawOrders.map((o) => {
         const rawIts = Array.isArray(o.items) ? o.items : (Array.isArray(o.order_items) ? o.order_items : []);
-        const orderItems = rawIts.map((it) => ({
-          sku: String(it.sku || '').trim(),
-          name: String(it.name || it.title || it.sku || 'منتج كنز').trim(),
-          qty: Math.max(1, Number(it.qty ?? it.quantity ?? 1)),
-          price: Number(it.price || 0) || 0
-        }));
+        const orderItems = rawIts.map((it) => {
+          const sku = String(it.sku || '').trim();
+          return {
+            sku,
+            image: extractMarketplaceImage(it) || kenzzImgBySku.get(sku.toLowerCase()) || '',
+            name: String(it.name || it.title || it.sku || 'منتج كنز').trim(),
+            qty: Math.max(1, Number(it.qty ?? it.quantity ?? 1)),
+            price: Number(it.price || 0) || 0
+          };
+        });
         const itemsText = orderItems.length
           ? orderItems.map((it) => `${it.name}${it.qty > 1 ? ` ×${it.qty}` : ''}`).join(' + ').slice(0, 240)
           : `طلب كنز #${o.order_id || o.id || ''}`;
@@ -1917,7 +2117,8 @@ function createConnectors(app) {
         let updatedOrders = 0;
         let skippedOrders = 0;
 
-        // 1) تحديث/إضافة المنتجات أولًا مع الحفاظ الكامل على تكلفة الشراء اليدوية التي أدخلها التاجر
+        // 1) تحديث/إضافة المنتجات أولًا مع الحفاظ الكامل على تكلفة الشراء اليدوية التي أدخلها التاجر وصور المنصة الحقيقية
+        const isPlaceholderImg = (img) => !img || String(img).trim().startsWith('data:image/svg+xml');
         const syncedProductIds = new Set();
         const stockAffectedProductIds = new Set();
         for (const p of pulled.products || []) {
@@ -1926,10 +2127,12 @@ function createConnectors(app) {
           const incomingPrice = Number(p.price) > 0 ? round2(Number(p.price)) : 0;
           const incomingCost = Number(p.cost) > 0 ? round2(Number(p.cost)) : 0;
           const incomingStock = Math.max(0, Math.round(Number(p.stock) || 0));
+          const incomingImage = cleanMarketplaceImageUrl(p.image || '');
           const linkMatch = q('SELECT product_id FROM product_channel_links WHERE user_id = ? AND platform = ? AND LOWER(channel_sku) = LOWER(?)').get(userId, platform, sku);
-          const existing = (linkMatch && q('SELECT id, price, cost, cost_is_estimated, markets, stock FROM products WHERE id = ? AND user_id = ?').get(linkMatch.product_id, userId))
-            || q('SELECT id, price, cost, cost_is_estimated, markets, stock FROM products WHERE user_id = ? AND sku = ?').get(userId, sku);
+          const existing = (linkMatch && q('SELECT id, price, cost, cost_is_estimated, markets, stock, image, source FROM products WHERE id = ? AND user_id = ?').get(linkMatch.product_id, userId))
+            || q('SELECT id, price, cost, cost_is_estimated, markets, stock, image, source FROM products WHERE user_id = ? AND sku = ?').get(userId, sku);
           let prodId;
+          let savedImage = incomingImage;
           if (existing) {
             const mSet = new Set(String(existing.markets || '').split('').filter(Boolean));
             mSet.add(platform);
@@ -1937,30 +2140,45 @@ function createConnectors(app) {
             // لا نستبدل أبدًا تكلفة الشراء الحقيقية التي أدخلها التاجر؛ نحدّثها فقط إن كانت 0 ووصلت تكلفة من الـ API
             const nextCost = Number(existing.cost || 0) > 0 ? Number(existing.cost) : incomingCost;
             const nextCostEst = nextCost > 0 ? 0 : Number(existing.cost_is_estimated || 1);
-            q('UPDATE products SET name = ?, price = ?, cost = ?, cost_is_estimated = ?, stock = ?, markets = ?, updated_at = ? WHERE id = ?')
-              .run(String(p.name || sku).slice(0, 120), nextPrice, nextCost, nextCostEst, incomingStock, [...mSet].join(''), now, existing.id);
+            // نحدّث صورة المنتج تلقائيًا بصورة المنصة الحقيقية إذا لم تكن له صورة أو كانت أيقونة SVG قديمة أو من نفس المنصة
+            const nextImage = incomingImage && (isPlaceholderImg(existing.image) || existing.source === sourceName)
+              ? incomingImage
+              : (existing.image || incomingImage || '');
+            savedImage = nextImage;
+            q('UPDATE products SET name = ?, price = ?, cost = ?, cost_is_estimated = ?, stock = ?, markets = ?, image = ?, updated_at = ? WHERE id = ?')
+              .run(String(p.name || sku).slice(0, 120), nextPrice, nextCost, nextCostEst, incomingStock, [...mSet].join(''), nextImage, now, existing.id);
             prodId = Number(existing.id);
             syncedProductIds.add(prodId);
             updatedProducts++;
           } else {
             const costIsEst = incomingCost > 0 ? 0 : 1;
-            const insProd = q(`INSERT INTO products (user_id, name, sku, cat, markets, price, cost, cost_is_estimated, stock, approval_status, source, created_at, updated_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved', ?, ?, ?)`)
-              .run(userId, String(p.name || sku).slice(0, 120), sku, String(p.cat || 'عام').slice(0, 40), platform, incomingPrice, incomingCost, costIsEst, incomingStock, sourceName, now, now);
+            const insProd = q(`INSERT INTO products (user_id, name, sku, cat, markets, price, cost, cost_is_estimated, stock, image, approval_status, source, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved', ?, ?, ?)`)
+              .run(userId, String(p.name || sku).slice(0, 120), sku, String(p.cat || 'عام').slice(0, 40), platform, incomingPrice, incomingCost, costIsEst, incomingStock, incomingImage, sourceName, now, now);
             prodId = Number(insProd.lastInsertRowid);
             syncedProductIds.add(prodId);
             importedProducts++;
+          }
+          if (incomingImage && savedImage === incomingImage) {
+            const existingImgRow = q('SELECT id FROM product_images WHERE user_id = ? AND product_id = ? AND url = ?').get(userId, prodId, incomingImage);
+            if (!existingImgRow) {
+              q("UPDATE product_images SET role = 'gallery' WHERE user_id = ? AND product_id = ? AND role = 'main'").run(userId, prodId);
+              q(`INSERT INTO product_images (user_id, product_id, url, role, preset, width, height, compliance_score, compliance_json, source, created_at)
+                 VALUES (?, ?, ?, 'main', '', 0, 0, 0, '{}', ?, ?)`)
+                .run(userId, prodId, incomingImage, sourceName, now);
+            }
           }
           q(`INSERT INTO product_channel_links (user_id, product_id, platform, channel_sku, external_id, sync_status, updated_at)
              VALUES (?, ?, ?, ?, ?, 'idle', ?)
              ON CONFLICT(user_id, product_id, platform) DO UPDATE SET
                channel_sku = COALESCE(NULLIF(product_channel_links.channel_sku, ''), excluded.channel_sku),
+               external_id = COALESCE(NULLIF(excluded.external_id, ''), product_channel_links.external_id),
                updated_at = excluded.updated_at`)
-            .run(userId, prodId, platform, sku, String(p.externalId || ''), now);
+            .run(userId, prodId, platform, sku, String(p.externalId || p.asin || ''), now);
         }
 
-        // خريطة المنتجات بالـ SKU وبروابط القنوات المخصصة (product_channel_links) لربط order_items الحقيقية
-        const prodRows = q('SELECT id, sku, name, cost, packaging_cost, stock, safety_stock, auto_push_stock, markets FROM products WHERE user_id = ?').all(userId);
+        // خريطة المنتجات بالـ SKU وبروابط القنوات المخصصة (product_channel_links) لربط order_items الحقيقية وصورها
+        const prodRows = q('SELECT id, sku, name, cost, packaging_cost, stock, safety_stock, auto_push_stock, markets, image FROM products WHERE user_id = ?').all(userId);
         const prodById = new Map(prodRows.map((pr) => [Number(pr.id), pr]));
         const prodBySku = new Map(prodRows.map((pr) => [String(pr.sku).toLowerCase(), pr]));
         const prodByName = new Map(prodRows.map((pr) => [String(pr.name).toLowerCase(), pr]));
@@ -2007,6 +2225,15 @@ function createConnectors(app) {
             } else {
               skippedOrders++;
             }
+            // استكمال صور بنود الطلب الموجود إذا كانت فارغة ووصلت صورة حقيقية من المنصة
+            if (Array.isArray(o.orderItems) && o.orderItems.length) {
+              for (const it of o.orderItems) {
+                const itImg = cleanMarketplaceImageUrl(it.image || '');
+                if (itImg && it.name) {
+                  q("UPDATE order_items SET image = ? WHERE order_id = ? AND name = ? AND (image = '' OR image IS NULL)").run(itImg, exists.id, String(it.name).slice(0, 120));
+                }
+              }
+            }
             continue;
           }
 
@@ -2022,13 +2249,15 @@ function createConnectors(app) {
                 || null;
               const qty = Math.max(1, Number(it.qty) || 1);
               const price = round2(Math.max(0, Number(it.price) || 0));
+              const itemImage = cleanMarketplaceImageUrl(it.image || '') || matched?.image || '';
               resolvedItems.push({
                 productId: matched ? matched.id : null,
                 matched,
                 name: String(it.name || matched?.name || 'منتج').slice(0, 120),
                 qty,
                 price,
-                cost: matched && Number(matched.cost) > 0 ? round2(Number(matched.cost)) : 0
+                cost: matched && Number(matched.cost) > 0 ? round2(Number(matched.cost)) : 0,
+                image: itemImage
               });
             }
           }
@@ -2091,8 +2320,8 @@ function createConnectors(app) {
               matchedCostTotal += unitCost * it.qty;
               if (unitCost <= 0) anyMissingCost = true;
             }
-            q('INSERT INTO order_items (order_id, product_id, name, qty, price, cost) VALUES (?, ?, ?, ?, ?, ?)')
-              .run(orderId, it.productId, it.name, it.qty, it.price, unitCost);
+            q('INSERT INTO order_items (order_id, product_id, name, qty, price, cost, image) VALUES (?, ?, ?, ?, ?, ?, ?)')
+              .run(orderId, it.productId, it.name, it.qty, it.price, unitCost, it.image || '');
             // خصم المخزون المركزي الذري لمرة واحدة لكل طلب جديد غير ملغي (ومزامنة باقي القنوات لمنع البيع الزائد)
             if (it.productId && !syncedProductIds.has(Number(it.productId)) && !isMarketplaceFulfilled && nextStatus !== 3 && nextStatus !== 4) {
               q('UPDATE products SET stock = MAX(0, stock - ?), updated_at = ? WHERE id = ? AND user_id = ?')
@@ -2701,6 +2930,9 @@ module.exports = {
   PLATFORM_SOURCE,
   normalizeMarketplaceStatus,
   parseTsv,
+  cleanMarketplaceImageUrl,
+  extractMarketplaceImage,
+  extractAmazonCatalogMainImage,
   getSetCookies,
   isPrivateOrReservedIp,
   isPrivateIp: isPrivateOrReservedIp,

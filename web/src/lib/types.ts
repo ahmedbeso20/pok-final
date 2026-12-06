@@ -57,6 +57,14 @@ export interface Product {
   rejectReason?: string;
 }
 
+export interface OrderItemImage {
+  productId?: number | null;
+  name: string;
+  qty: number;
+  price: number;
+  image?: string;
+}
+
 export interface Order {
   id: number;
   no: number;
@@ -68,6 +76,8 @@ export interface Order {
   pay: string;
   courier: string;
   items?: string;
+  itemImage?: string;
+  itemImages?: OrderItemImage[];
   total: number;
   cost?: number;
   costEstimated?: boolean;

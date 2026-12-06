@@ -67,18 +67,48 @@ const renderApprovalBadge = (status, reason = '') => {
 };
 
 const PRESET_PROD_IMAGES = [
-  { label: 'سماعة', url: `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96"><rect width="96" height="96" rx="18" fill="#0C5CA4"/><text x="48" y="60" font-size="40" text-anchor="middle" fill="#fff">🎧</text></svg>')}` },
-  { label: 'ماكينة قهوة', url: `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96"><rect width="96" height="96" rx="18" fill="#087F72"/><text x="48" y="60" font-size="40" text-anchor="middle" fill="#fff">☕</text></svg>')}` },
-  { label: 'باور بانك', url: `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96"><rect width="96" height="96" rx="18" fill="#1CB4D0"/><text x="48" y="60" font-size="40" text-anchor="middle" fill="#fff">🔋</text></svg>')}` },
-  { label: 'أجهزة منزلية', url: `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96"><rect width="96" height="96" rx="18" fill="#B45309"/><text x="48" y="60" font-size="40" text-anchor="middle" fill="#fff">🍟</text></svg>')}` },
-  { label: 'إلكترونيات', url: `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96"><rect width="96" height="96" rx="18" fill="#1E293B"/><text x="48" y="60" font-size="40" text-anchor="middle" fill="#fff">⌚</text></svg>')}` }
+  { label: 'سماعة بلوتوث', url: '/assets/products/headphones.jpg' },
+  { label: 'ساعة ذكية', url: '/assets/products/smartwatch.jpg' },
+  { label: 'باور بانك', url: '/assets/products/powerbank.jpg' },
+  { label: 'شاحن GaN', url: '/assets/products/gan-charger.jpg' },
+  { label: 'كابل USB-C', url: '/assets/products/usbc-cable.jpg' },
+  { label: 'حافظة هاتف', url: '/assets/products/phone-case.jpg' },
+  { label: 'حامل لابتوب', url: '/assets/products/laptop-stand.jpg' }
 ];
 
-const renderProdThumb = (p) => {
-  if (p && p.image) {
-    return `<span class="prod-thumb"><img src="${esc(p.image)}" alt="${esc(p.name || '')}" loading="lazy" referrerpolicy="no-referrer"></span>`;
+const renderProdThumb = (p, size = 40) => {
+  const img = (p && typeof p === 'object') ? (p.image || '') : '';
+  const alt = (p && typeof p === 'object') ? (p.name || 'منتج') : 'منتج';
+  const dimStyle = size ? ` style="width:${size}px;height:${size}px;min-width:${size}px"` : '';
+  if (img) {
+    return `<span class="prod-thumb"${dimStyle}><img src="${esc(img)}" alt="${esc(alt)}" loading="lazy" referrerpolicy="no-referrer"></span>`;
   }
-  return `<span class="prod-thumb" aria-hidden="true">${ico('prod', 20)}</span>`;
+  return `<span class="prod-thumb is-empty"${dimStyle} aria-hidden="true">${ico('prod', Math.max(15, Math.round((size || 40) * 0.45)))}</span>`;
+};
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('error', (ev) => {
+    const img = ev.target;
+    if (img && img.tagName === 'IMG' && img.closest) {
+      const box = img.closest('.prod-thumb');
+      if (box) {
+        img.style.display = 'none';
+        box.classList.add('is-empty');
+      }
+    }
+  }, true);
+}
+
+const renderOrderThumb = (o, size = 38) => {
+  const list = Array.isArray(o && o.itemImages) ? o.itemImages : [];
+  const primaryImg = (o && o.itemImage) || (list.find((it) => it && it.image)?.image) || '';
+  const extraCount = list.length > 1 ? list.length - 1 : 0;
+  const label = (list[0] && list[0].name) || (o && o.items) || 'منتج الطلب';
+  const smCls = size <= 36 ? ' is-sm' : '';
+  return `<span class="ord-thumb-wrap${smCls}" title="${esc(label)}">
+    ${renderProdThumb({ name: label, image: primaryImg }, size)}
+    ${extraCount > 0 ? `<span class="ord-thumb-more" dir="ltr">+${extraCount}</span>` : ''}
+  </span>`;
 };
 
 const getStockBadge = (qty) => {
@@ -1432,18 +1462,18 @@ views.dash = (d) => {
     </div>
 
     <div class="grid-2" style="margin-top:18px">
-      <div class="card">
+      <div class="card dash-recent-card">
         <div class="row" style="margin-bottom:12px">
           <h3>أحدث الطلبات الواردة</h3>
           <span class="sp"></span>
           <a class="pr-tx" style="font-size:13px;font-weight:700" href="#/ord">عرض الكل ◂</a>
         </div>
         ${d.recent.length ? renderTable(
-          ['رقم الطلب', 'السوق', 'العميل', 'المحافظة', 'الإجمالي', 'الحالة'],
+          ['رقم الطلب', 'السوق', 'العميل / المنتج', 'المحافظة', 'الإجمالي', 'الحالة'],
           d.recent.map((o) => [
             `<b>#${arDigits(o.no)}</b>`,
             renderMarketChip(o.market),
-            esc(o.customer),
+            `<div class="ord-item-with-thumb">${renderOrderThumb(o, 30)}<div style="min-width:0"><b style="display:block;font-size:12.5px">${esc(o.customer)}</b>${o.items ? `<small class="mu" style="display:block;font-size:10.5px;max-width:105px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(o.items)}">${esc(o.items)}</small>` : ''}</div></div>`,
             esc(o.gov),
             `<b>${fmtEGP(o.total)}</b>`,
             renderBadge((ORDER_STATUS[o.status] || ORDER_STATUS[0]).label, (ORDER_STATUS[o.status] || ORDER_STATUS[0]).cls)
@@ -1460,9 +1490,10 @@ views.dash = (d) => {
         ${lowStockItems.length ? lowStockItems.map((p) => {
           const sb = getStockBadge(p.stock);
           return `
-            <div class="row-wrap" style="padding:9px 0;border-bottom:1px solid var(--bd)">
-              <div class="sp" style="min-width:160px">
-                <b style="font-size:14px;display:block">${esc(p.name)}</b>
+            <div class="row-wrap" style="padding:9px 0;border-bottom:1px solid var(--bd);gap:10px">
+              ${renderProdThumb(p, 38)}
+              <div class="sp" style="min-width:140px">
+                <b style="font-size:13.5px;display:block">${esc(p.name)}</b>
                 <small class="mu">SKU: ${esc(p.sku)} · متبقي <b>${fmtNum(p.stock)}</b> قطع</small>
               </div>
               ${renderBadge(sb.text, sb.cls)}
@@ -1529,7 +1560,7 @@ const renderProductsTable = () => {
         return `<span class="sync-pill ${cls}" title="${esc(tip)}">${icon} ${esc(mName)}</span>`;
       }).join('');
       return [
-        `<div class="row prod-cell-main" style="gap:10px">${renderProdThumb(p, 38)}<div class="prod-cell-txt"><b>${esc(p.name)}</b>${renderSourceBadge(p.source)}<small class="mu">${esc(p.cat || 'عام')}</small></div></div>`,
+        `<div class="row prod-cell-main" style="gap:10px">${renderProdThumb(p, 40)}<div class="prod-cell-txt"><b>${esc(p.name)}</b>${renderSourceBadge(p.source)}<small class="mu">${esc(p.cat || 'عام')}</small></div></div>`,
         `<code class="sku-chip" dir="ltr">${esc(p.sku)}</code>`,
         `<div class="prod-mkt-col">
           <div class="row" style="gap:4px;justify-content:flex-end">${mktList.map(k => `
@@ -1599,7 +1630,7 @@ const renderOrdersTable = (d) => {
       return [
         `<b>#${arDigits(o.no)}</b>${renderSourceBadge(o.source)}<br><small class="mu">${fmtDate(o.createdAt)}</small>`,
         renderMarketChip(o.market),
-        `<div class="ord-cust-cell"><b>${esc(o.customer)}</b>${o.phone ? `<small dir="ltr" class="mu">${esc(o.phone)}</small>` : ''}<small class="mu ord-items-trim" title="${esc(o.items || '')}">${esc(o.items || 'منتجات متنوعة')}</small></div>`,
+        `<div class="ord-cust-wrap">${renderOrderThumb(o, 40)}<div class="ord-cust-cell"><b>${esc(o.customer)}</b>${o.phone ? `<small dir="ltr" class="mu">${esc(o.phone)}</small>` : ''}<small class="mu ord-items-trim" title="${esc(o.items || '')}">${esc(o.items || 'منتجات متنوعة')}</small></div></div>`,
         esc(o.gov),
         `<div><b>${esc(o.pay)}</b><br><small class="mu">${esc(o.courier)}</small>${o.awbNumber ? `<br><code dir="ltr" style="font-size:11px">AWB: ${esc(o.awbNumber)}</code>` : ''}${o.courierStatus ? `<br><small class="pr-tx" style="font-size:11px">${esc(o.courierStatus)}</small>` : ''}</div>`,
         `<b>${fmtEGP(o.total)}</b>`,
@@ -2977,7 +3008,7 @@ views.returns = (d) => {
           `<b>${esc(o.customer)}</b>${o.phone ? `<br><small dir="ltr" class="mu">${esc(o.phone)}</small>` : ''}`,
           esc(o.gov),
           esc(o.courier),
-          `<small>${esc(o.items || '—')}</small>`,
+          `<div class="ord-item-with-thumb">${renderOrderThumb(o, 34)}<small title="${esc(o.items || '')}">${esc(o.items || '—')}</small></div>`,
           `<b>${fmtEGP(o.total)}</b>`,
           o.returnReason ? renderBadge(esc(o.returnReason), 'wn') : '<span class="mu">غير محدد</span>',
           `<button class="btn btn-gh btn-sm" data-a="edit-return-reason" data-id="${o.id}" data-reason="${esc(o.returnReason || '')}">✎ تحديد السبب</button>`
@@ -3523,7 +3554,7 @@ views['admin/approvals'] = (d) => {
             `<a class="pr-tx" href="#/admin/clients/${o.userId}"><b>${esc(o.storeName)}</b></a><br><small dir="ltr" class="mu">${esc(o.storePhone)}</small>`,
             renderMarketChip(o.market),
             `<b>${esc(o.customer)}</b><br><small class="mu">${esc(o.gov)}</small>`,
-            `<small class="ord-items-trim">${esc(o.items || '—')}</small>`,
+            `<div class="ord-item-with-thumb">${renderOrderThumb(o, 36)}<small class="ord-items-trim" title="${esc(o.items || '')}">${esc(o.items || '—')}</small></div>`,
             `<b>${fmtEGP(o.total)}</b>`,
             renderApprovalBadge(o.approvalStatus, o.rejectReason),
             `<div class="tbl-actions" style="justify-content:flex-end">
@@ -4525,14 +4556,18 @@ const openProductModal = (prod = null) => {
           </label>
         </div>
       </div>
-      <label for="pm-image">صورة المنتج (ارفع ملف صورة أو أدخل رابطًا)</label>
+      <label for="pm-image">صورة المنتج الحقيقية (تُسحب تلقائيًا عند مزامنة أمازون ونون وجوميا — أو اجلبها من رابط المنتج)</label>
       <div class="row" style="gap:10px;margin-bottom:8px">
-        <div id="pm-img-preview">${renderProdThumb({ name: isEdit ? prod.name : 'منتج', image: currentImg }, 42)}</div>
-        <input id="pm-image" class="sp" dir="ltr" data-i="pm-img-sync" placeholder="https://... أو /api/uploads/products/..." value="${esc(currentImg)}" style="margin:0">
+        <div id="pm-img-preview">${renderProdThumb({ name: isEdit ? prod.name : 'منتج', image: currentImg }, 46)}</div>
+        <input id="pm-image" class="sp" dir="ltr" data-i="pm-img-sync" placeholder="https://m.media-amazon.com/images/I/... أو رابط صفحة المنتج" value="${esc(currentImg)}" style="margin:0">
+      </div>
+      <div class="mkt-img-fetch-bar">
+        <input id="pm-mkt-url" class="sp" dir="ltr" placeholder="الصق رابط المنتج على أمازون مصر أو نون أو جوميا أو ترينديول لجلب صورته الأصلية..." value="">
+        <button type="button" class="btn btn-ac btn-sm" data-a="fetch-mkt-img">${ico('download', 14)} جلب من المنصة</button>
       </div>
       <div class="row-wrap" style="gap:8px;margin-bottom:8px;align-items:center">
         <label class="btn btn-gh btn-sm" style="margin:0;cursor:pointer">
-          📁 رفع صورة من الجهاز (PNG/JPG/WEBP)
+          ${ico('camera', 14)} رفع صورة من الجهاز (PNG/JPG/WEBP)
           <input type="file" id="pm-img-file" accept="image/png,image/jpeg,image/webp,image/gif" data-ch="pm-img-upload" style="display:none">
         </label>
         <small id="pm-upload-status" class="mu"></small>
@@ -4540,7 +4575,7 @@ const openProductModal = (prod = null) => {
       <div class="row-wrap" style="gap:6px;margin-bottom:12px">
         ${PRESET_PROD_IMAGES.map((pr, idx) => `
           <button type="button" class="btn btn-gh btn-sm" data-a="pick-preset-img" data-idx="${idx}" style="padding:4px 8px">
-            <img src="${esc(pr.url)}" alt="${esc(pr.label)}" style="width:20px;height:20px;border-radius:4px">
+            <img src="${esc(pr.url)}" alt="${esc(pr.label)}" style="width:22px;height:22px;border-radius:5px;object-fit:contain;background:#fff;border:1px solid var(--bd)">
             <span>${esc(pr.label)}</span>
           </button>
         `).join('')}
@@ -4558,7 +4593,7 @@ const openProductModal = (prod = null) => {
         }).join('')}
       </div>
       <details style="margin-bottom:14px;background:var(--bg);padding:10px 12px;border-radius:10px;border:1px solid var(--bd)">
-        <summary style="cursor:pointer;font-weight:700;font-size:13px">🔗 أكواد القنوات المخصصة (Channel SKU Mapping — اختياري)</summary>
+        <summary style="cursor:pointer;font-weight:700;font-size:13px">${ico('int', 14)} أكواد القنوات المخصصة (Channel SKU Mapping — اختياري)</summary>
         <p class="mu" style="font-size:12px;margin:6px 0 10px">إذا كان للمنتج كود SKU مختلف على منصة محددة (مثل أمازون أو نون)، أدخله هنا لتتم المزامنة الثنائية بدقة.</p>
         <div class="grid-equal" style="gap:8px">
           ${['a', 'n', 'j', 't', 'k'].map(k => {
@@ -4573,11 +4608,11 @@ const openProductModal = (prod = null) => {
         </div>
       </details>
       <button class="btn" style="width:100%" data-a="save-prod">
-        ${isEdit ? 'حفظ التعديلات ومزامنة المخزون والأسعار' : '🚀 نشر المنتج الآن'}
+        ${isEdit ? 'حفظ التعديلات ومزامنة المخزون والأسعار' : `${ico('check', 15)} نشر المنتج الآن`}
       </button>
       ${isEdit ? `
-        <button type="button" class="btn btn-gh" style="width:100%;margin-top:8px" data-a="open-prod-studio-from-dlg" data-id="${prod.id}">🎨 استوديو الصور وفحص المطابقة</button>
-        <button class="btn btn-er" style="width:100%;margin-top:8px" data-a="delete-prod" data-id="${prod.id}">🗑 حذف المنتج</button>
+        <button type="button" class="btn btn-gh" style="width:100%;margin-top:8px" data-a="open-prod-studio-from-dlg" data-id="${prod.id}">${ico('camera', 15)} استوديو الصور وفحص المطابقة</button>
+        <button class="btn btn-er" style="width:100%;margin-top:8px" data-a="delete-prod" data-id="${prod.id}">${ico('trash', 15)} حذف المنتج</button>
       ` : ''}
     `
   );
@@ -4594,7 +4629,37 @@ const openProductModal = (prod = null) => {
 
 inputs['pm-img-sync'] = (el) => {
   const prev = $('#pm-img-preview');
-  if (prev) prev.innerHTML = renderProdThumb({ name: $('#pm-name')?.value || 'منتج', image: el.value.trim() }, 42);
+  if (prev) prev.innerHTML = renderProdThumb({ name: $('#pm-name')?.value || 'منتج', image: el.value.trim() }, 46);
+};
+
+actions['fetch-mkt-img'] = async (el) => {
+  const urlInp = $('#pm-mkt-url');
+  const imgInp = $('#pm-image');
+  const statusEl = $('#pm-upload-status');
+  const targetUrl = (urlInp?.value || imgInp?.value || '').trim();
+  if (!targetUrl) {
+    toast('الصق رابط المنتج على أمازون أو نون أو جوميا أولًا', true);
+    return;
+  }
+  const origHtml = el ? el.innerHTML : '';
+  if (el) { el.disabled = true; el.textContent = 'جارٍ الجلب...'; }
+  if (statusEl) statusEl.textContent = 'جارٍ استخراج الصورة الأصلية من المنصة...';
+  try {
+    const res = await api('POST', '/api/products/fetch-marketplace-image', { url: targetUrl });
+    if (res && res.imageUrl && imgInp) {
+      imgInp.value = res.imageUrl;
+      inputs['pm-img-sync'](imgInp);
+      const nameInp = $('#pm-name');
+      if (nameInp && !nameInp.value.trim() && res.title) nameInp.value = res.title;
+      if (statusEl) statusEl.textContent = 'تم جلب صورة المنتج الأصلية بنجاح ✓';
+      toast('تم جلب صورة المنتج الحقيقية من المنصة ✓');
+    }
+  } catch (err) {
+    if (statusEl) statusEl.textContent = '';
+    toast(err?.message || 'تعذّر جلب الصورة من هذا الرابط', true);
+  } finally {
+    if (el) { el.disabled = false; el.innerHTML = origHtml; }
+  }
 };
 
 actions['pick-preset-img'] = (el) => {

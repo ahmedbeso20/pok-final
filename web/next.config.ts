@@ -48,6 +48,10 @@ const nextConfig: NextConfig = {
       {
         source: '/api/:path*',
         destination: `${API_ORIGIN}/api/:path*`
+      },
+      {
+        source: '/assets/products/:path*',
+        destination: `${API_ORIGIN}/assets/products/:path*`
       }
     ];
   }

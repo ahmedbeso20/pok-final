@@ -784,6 +784,9 @@ CREATE TABLE product_images (
   created_at TEXT NOT NULL
 );
 CREATE INDEX product_images_product ON product_images(user_id, product_id, role);
+`, `
+-- الترحيل 15: حفظ رابط صورة المنتج الحقيقية على بنود الطلبات (من أمازون والمنصات أو الكتالوج)
+ALTER TABLE order_items ADD COLUMN image TEXT NOT NULL DEFAULT '';
 `];
 
 const crypto = require('node:crypto');

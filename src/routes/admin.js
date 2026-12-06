@@ -285,14 +285,16 @@ module.exports = (r, app) => {
     let orders = [];
     if (typeFilter === 'all' || typeFilter === 'order') {
       const ow = buildWhere('o', 'customer');
-      orders = q(`SELECT o.*, u.store_name, u.phone AS user_phone
-        FROM orders o JOIN users u ON u.id = o.user_id
-        WHERE ${ow.sql} ORDER BY o.id DESC LIMIT 100`).all(...ow.args).map((o) => ({
-        ...model.orderOf(o),
-        userId: o.user_id,
-        storeName: o.store_name,
-        userPhone: o.user_phone
-      }));
+      orders = model.attachOrderImages(
+        q(`SELECT o.*, u.store_name, u.phone AS user_phone
+          FROM orders o JOIN users u ON u.id = o.user_id
+          WHERE ${ow.sql} ORDER BY o.id DESC LIMIT 100`).all(...ow.args).map((o) => ({
+          ...model.orderOf(o),
+          userId: o.user_id,
+          storeName: o.store_name,
+          userPhone: o.user_phone
+        }))
+      );
     }
     if (orders.length > 0 && logPiiAccess) {
       logPiiAccess({ actorId: user.id, ownerUserId: null, action: 'owner_view_approvals_orders', targetType: 'order', count: orders.length, ip });

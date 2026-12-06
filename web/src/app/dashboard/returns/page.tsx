@@ -148,8 +148,27 @@ export default function ReturnsPage() {
                     <div className="text-[11px] font-normal text-[var(--muted)]">{fmtDate(o.createdAt)}</div>
                   </td>
                   <td className="p-3">
-                    <div className="font-bold">{o.customer}</div>
-                    <div className="text-xs text-[var(--muted)]">{o.gov}</div>
+                    <div className="flex items-center gap-2.5">
+                      <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[var(--border)] bg-white p-0.5 shadow-xs">
+                        {o.itemImage ? (
+                          <img
+                            src={o.itemImage}
+                            alt={o.items || o.customer}
+                            loading="lazy"
+                            referrerPolicy="no-referrer"
+                            className="h-full w-full object-contain"
+                          />
+                        ) : (
+                          <span className="text-[11px] font-bold text-[var(--muted)]">—</span>
+                        )}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="font-bold">{o.customer}</div>
+                        <div className="text-xs text-[var(--muted)] truncate max-w-[180px]" title={o.items || o.gov}>
+                          {o.items || o.gov}
+                        </div>
+                      </div>
+                    </div>
                   </td>
                   <td className="p-3 text-xs">
                     <div>{MARKET_NAMES[o.market] || o.market}</div>

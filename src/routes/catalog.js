@@ -204,6 +204,140 @@ module.exports = (r, app) => {
     return { ok: true, url };
   }, { maxBody: 6_500_000 });
 
+  /**
+   * جلب صورة المنتج الأصلية من رابط صفحة المنتج على أمازون / نون / جوميا / ترينديول / كنز (أو رابط صورة مباشر)
+   * محمي بالكامل ضد SSRF و DNS Rebinding ويستخرج أعلى صورة دقة (Amazon hiRes / JSON-LD / og:image)
+   */
+  r.post('/api/products/fetch-marketplace-image', async ({ user, body }) => {
+    if (limiter && !limiter.hit(`fetch-img:${user.id}`, 30, 600_000)) {
+      throw new HttpError(429, 'طلبات جلب الصور كثيرة، انتظر قليلًا ثم أعد المحاولة');
+    }
+    const {
+      assertSafeExternalUrlWithDns,
+      cleanMarketplaceImageUrl
+    } = require('../connectors');
+
+    const rawUrl = String(body?.url || '').trim();
+    if (!rawUrl) throw bad('أدخل رابط المنتج على أمازون أو نون أو جوميا أو رابط الصورة المباشر');
+    const safeUrl = await assertSafeExternalUrlWithDns(rawUrl, 'رابط المنتج', { lookupFn: cfg.dnsLookup });
+    const parsedUrl = new URL(safeUrl);
+    const host = parsedUrl.hostname.toLowerCase();
+    const marketplace = /amazon\.|amzn\.|media-amazon/i.test(host) ? 'amazon'
+      : /noon\.|nooncdn/i.test(host) ? 'noon'
+        : /jumia\./i.test(host) ? 'jumia'
+          : /trendyol\.|dsmcdn/i.test(host) ? 'trendyol'
+            : /kenzz\./i.test(host) ? 'kenzz'
+              : 'external';
+
+    if (/\.(jpe?g|png|webp|gif)(\?|$)/i.test(parsedUrl.pathname)) {
+      const directUrl = cleanMarketplaceImageUrl(safeUrl);
+      if (!directUrl) throw bad('رابط الصورة غير صالح');
+      return { ok: true, imageUrl: directUrl, title: '', marketplace, direct: true };
+    }
+
+    const fetchFn = cfg.fetch || globalThis.fetch;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10_000);
+    try {
+      const resp = await fetchFn(safeUrl, {
+        method: 'GET',
+        redirect: 'manual',
+        signal: controller.signal,
+        headers: {
+          'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+          'accept': 'text/html,application/xhtml+xml,image/*;q=0.9,*/*;q=0.8',
+          'accept-language': 'ar-EG,ar;q=0.9,en;q=0.8'
+        }
+      });
+      if (resp.status >= 300 && resp.status < 400) {
+        const loc = typeof resp.headers?.get === 'function' ? resp.headers.get('location') : '';
+        if (loc) {
+          const nextSafe = await assertSafeExternalUrlWithDns(new URL(loc, safeUrl).toString(), 'رابط إعادة التوجيه', { lookupFn: cfg.dnsLookup });
+          const directLoc = /\.(jpe?g|png|webp|gif)(\?|$)/i.test(new URL(nextSafe).pathname) ? cleanMarketplaceImageUrl(nextSafe) : '';
+          if (directLoc) return { ok: true, imageUrl: directLoc, title: '', marketplace, direct: true };
+        }
+        throw new HttpError(422, 'تتم إعادة توجيه هذا الرابط؛ انسخ رابط الصفحة النهائية للمنتج أو رابط الصورة المباشر.');
+      }
+      const ctype = String((typeof resp.headers?.get === 'function' ? resp.headers.get('content-type') : '') || '').toLowerCase();
+      if (ctype.startsWith('image/')) {
+        const directUrl = cleanMarketplaceImageUrl(safeUrl);
+        return { ok: true, imageUrl: directUrl, title: '', marketplace, direct: true };
+      }
+      if (!resp.ok) {
+        throw new HttpError(422, `تعذّر فتح صفحة المنتج على المنصة (HTTP ${resp.status}). يمكنك لصق رابط الصورة المباشر أو مزامنة حسابك عبر API.`);
+      }
+      const html = (await resp.text()).slice(0, 520_000);
+
+      const decodeHtml = (v) => String(v || '').replace(/&amp;/g, '&').replace(/&#x2F;/gi, '/').replace(/\\u002F/gi, '/').replace(/\\\//g, '/').trim();
+      const candidates = [];
+
+      // 1) Amazon high-res landingImage / colorImages
+      for (const re of [
+        /data-old-hires=["'](https?:\/\/[^"']+)["']/i,
+        /"hiRes"\s*:\s*"(https?:\\?\/\\?\/[^"]+)"/i,
+        /"large"\s*:\s*"(https?:\\?\/\\?\/[^"]+)"/i,
+        /id=["']landingImage["'][^>]*\bsrc=["'](https?:\/\/[^"']+)["']/i
+      ]) {
+        const m = html.match(re);
+        if (m && m[1]) candidates.push(decodeHtml(m[1]));
+      }
+
+      // 2) JSON-LD Product schema (Noon / Jumia / Trendyol / Kenzz / Amazon)
+      const ldMatches = html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi);
+      for (const m of ldMatches) {
+        try {
+          const parsed = JSON.parse(m[1]);
+          const nodes = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.['@graph']) ? parsed['@graph'] : [parsed]);
+          for (const node of nodes) {
+            if (!node || typeof node !== 'object') continue;
+            const img = node.image;
+            if (typeof img === 'string') candidates.push(decodeHtml(img));
+            else if (Array.isArray(img) && img.length) {
+              const first = typeof img[0] === 'string' ? img[0] : (img[0]?.url || img[0]?.contentUrl);
+              if (first) candidates.push(decodeHtml(first));
+            } else if (img && typeof img === 'object' && (img.url || img.contentUrl)) {
+              candidates.push(decodeHtml(img.url || img.contentUrl));
+            }
+          }
+        } catch { /* تجاهل JSON-LD غير الصالح */ }
+      }
+
+      // 3) OpenGraph / Twitter meta tags
+      for (const re of [
+        /<meta[^>]+(?:property|name)=["']og:image(?::secure_url)?["'][^>]+content=["']([^"']+)["']/i,
+        /<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']og:image(?::secure_url)?["']/i,
+        /<meta[^>]+(?:property|name)=["']twitter:image["'][^>]+content=["']([^"']+)["']/i
+      ]) {
+        const m = html.match(re);
+        if (m && m[1]) candidates.push(decodeHtml(m[1]));
+      }
+
+      let imageUrl = '';
+      for (const c of candidates) {
+        const cleaned = cleanMarketplaceImageUrl(c);
+        if (cleaned && !/sprite|logo|placeholder|transparent-pixel/i.test(cleaned)) {
+          imageUrl = cleaned;
+          break;
+        }
+      }
+      if (!imageUrl) {
+        throw new HttpError(422, 'لم يتم العثور على صورة منتج واضحة في الصفحة (قد تمنع المنصة الجلب التلقائي). افتح الصورة بالزر الأيمن ← «نسخ عنوان الصورة» والصقه هنا، أو اربط API المنصة.');
+      }
+
+      const ogTitleMatch = html.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i)
+        || html.match(/<title[^>]*>([^<]+)<\/title>/i);
+      const title = ogTitleMatch ? decodeHtml(ogTitleMatch[1]).replace(/\s+/g, ' ').slice(0, 120) : '';
+
+      return { ok: true, imageUrl, title, marketplace, direct: false };
+    } catch (err) {
+      if (err instanceof HttpError) throw err;
+      if (err?.name === 'AbortError') throw new HttpError(504, 'انتهت مهلة جلب الصورة من المنصة');
+      throw new HttpError(422, `تعذّر جلب الصورة من الرابط: ${err?.message || 'خطأ شبكة'}`);
+    } finally {
+      clearTimeout(timer);
+    }
+  });
+
   // تقديم صور المنتجات المرفوعة من data/uploads/products بأمان (محصور داخل المجلد مع منع تنفيذ السكربتات)
   r.get('/api/uploads/products/:filename', ({ params, res }) => {
     const name = String(params.filename || '');

@@ -117,6 +117,8 @@ module.exports = (r, app) => {
         .all(...args, perPage, (page - 1) * perPage).map(model.orderOf);
     }
 
+    items = model.attachOrderImages(items);
+
     if (logPiiAccess && items.length > 0) {
       logPiiAccess({
         actorId: user._impersonatedBy || user.id,
@@ -181,8 +183,8 @@ module.exports = (r, app) => {
         const fifo = consumeFifoCost(q, { userId: user.id, productId: p.id, qty, orderId: id });
         costTotal += fifo.totalCost;
         if (fifo.costMissing || (fifo.usedFallback && Number(p.cost_is_estimated || 0) === 1)) anyEstimated = true;
-        q('INSERT INTO order_items (order_id,product_id,name,qty,price,cost) VALUES (?,?,?,?,?,?)')
-          .run(id, p.id, p.name, qty, p.price, fifo.unitCostAvg);
+        q('INSERT INTO order_items (order_id,product_id,name,qty,price,cost,image) VALUES (?,?,?,?,?,?,?)')
+          .run(id, p.id, p.name, qty, p.price, fifo.unitCostAvg, p.image || '');
       }
       q('UPDATE orders SET cost_total = ?, cost_estimated = ? WHERE id = ?')
         .run(round2(costTotal), anyEstimated ? 1 : 0, id);
@@ -190,7 +192,8 @@ module.exports = (r, app) => {
     });
     const ids = [...wanted.keys()];
     enqueueRestocked(user.id, ids, 'manual_order_created');
-    return { order: model.orderOf(order), products: productsByIds(user.id, ids), counts: model.counts(user.id) };
+    const enrichedOrder = model.attachOrderImages([model.orderOf(order)])[0];
+    return { order: enrichedOrder, products: productsByIds(user.id, ids), counts: model.counts(user.id) };
   });
 
   r.post('/api/orders/:id/status', ({ user, params, body }) => {
@@ -215,7 +218,7 @@ module.exports = (r, app) => {
       return { id: o.id, restored };
     });
     enqueueRestocked(user.id, changed.restored, next === 3 ? 'order_returned' : 'order_cancelled');
-    return { order: model.orderOf(find(user.id, changed.id)), products: productsByIds(user.id, changed.restored), counts: model.counts(user.id) };
+    return { order: model.attachOrderImages([model.orderOf(find(user.id, changed.id))])[0], products: productsByIds(user.id, changed.restored), counts: model.counts(user.id) };
   });
 
   // إلغاء الطلب قبل الشحن واستعادة المخزون
@@ -229,7 +232,7 @@ module.exports = (r, app) => {
       return { id: o.id, restored };
     });
     enqueueRestocked(user.id, changed.restored, 'order_cancelled');
-    return { order: model.orderOf(find(user.id, changed.id)), products: productsByIds(user.id, changed.restored), counts: model.counts(user.id) };
+    return { order: model.attachOrderImages([model.orderOf(find(user.id, changed.id))])[0], products: productsByIds(user.id, changed.restored), counts: model.counts(user.id) };
   });
 
   // صفحة المرتجعات وتحليلات RTO
@@ -241,7 +244,7 @@ module.exports = (r, app) => {
       // Decrypt-then-filter in memory because buyer names/phones are encrypted at rest
       returns = returns.filter((o) => `${o.customer} ${o.phone} ${o.gov} ${o.courier} ${o.items}`.toLowerCase().includes(search));
     }
-    returns = returns.slice(0, 100);
+    returns = model.attachOrderImages(returns.slice(0, 100));
     const stats = q(`SELECT
         COALESCE(SUM(status = 3), 0) totalReturns,
         COALESCE(SUM(status = 2), 0) totalDelivered,

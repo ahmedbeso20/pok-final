@@ -66,7 +66,9 @@ module.exports = (r, { q, tx, cfg, model, cipher, connectors, couriers, limiter,
     for (const x of pRows) payShare[PAY_BUCKET[x.pay] || 'card'] += x.n;
     for (const k of Object.keys(payShare)) payShare[k] = pTotal ? Math.round((payShare[k] / pTotal) * 1000) / 10 : 0;
 
-    const recent = q(`SELECT * FROM orders WHERE user_id = ?${mk} ORDER BY created_at DESC, id DESC LIMIT 5`).all(...[user.id, ...(market ? [market] : [])]).map(model.orderOf);
+    const recent = model.attachOrderImages(
+      q(`SELECT * FROM orders WHERE user_id = ?${mk} ORDER BY created_at DESC, id DESC LIMIT 5`).all(...[user.id, ...(market ? [market] : [])]).map(model.orderOf)
+    );
     const conns = connectors ? connectors.listForUser(user.id) : [];
     const hasActiveConnection = conns.some((c) => c.configured && c.enabled);
     const unpricedCostCount = Number(q('SELECT COUNT(*) n FROM products WHERE user_id = ? AND cost <= 0').get(user.id)?.n || 0);

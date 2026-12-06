@@ -54,6 +54,9 @@ interface DashboardSummary {
     customer: string;
     gov?: string;
     market: string;
+    items?: string;
+    itemImage?: string;
+    itemImages?: Array<{ title?: string; sku?: string; qty?: number; image?: string }>;
     total: number;
     status: number;
   }>;
@@ -449,7 +452,30 @@ export default function DashboardOverviewPage() {
                         <td>
                           <MarketChip market={o.market} />
                         </td>
-                        <td className="font-bold text-[var(--ink)]">{o.customer}</td>
+                        <td>
+                          <div className="flex items-center gap-2.5">
+                            {o.itemImage ? (
+                              <img
+                                src={o.itemImage}
+                                alt={o.items || o.customer}
+                                referrerPolicy="no-referrer"
+                                className="h-8 w-8 rounded-[8px] object-contain bg-white p-0.5 border border-[var(--border)] shrink-0"
+                              />
+                            ) : (
+                              <span className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] bg-[var(--surface-alt)] border border-[var(--border)] text-[var(--muted)] shrink-0">
+                                <Icon name="products" size={14} />
+                              </span>
+                            )}
+                            <div className="min-w-0">
+                              <div className="font-bold text-[var(--ink)] truncate">{o.customer}</div>
+                              {o.items && (
+                                <div className="text-[11px] text-[var(--muted)] truncate max-w-[165px]" title={o.items}>
+                                  {o.items}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </td>
                         <td className="text-[var(--ink-secondary)] font-medium">{o.gov || 'القاهرة'}</td>
                         <td className="num-display font-extrabold text-[var(--ink)]">
                           {fmtEGP(o.total)}
@@ -494,17 +520,31 @@ export default function DashboardOverviewPage() {
                 const sm = stockMeta(p.stock);
                 return (
                   <div key={p.id} className="py-3.5 flex items-center justify-between gap-3">
-                    <div className="min-w-0 space-y-1">
-                      <div className="font-bold text-[13.5px] text-[var(--ink)] truncate">
-                        {p.name}
-                      </div>
-                      <div className="text-[11.5px] text-[var(--muted)] flex items-center gap-1.5 flex-wrap">
-                        <span className="font-mono-num" dir="ltr">SKU: {p.sku}</span>
-                        <span>·</span>
-                        <span>متبقي {fmtNum(p.stock)} قطع</span>
-                      </div>
-                      <div>
-                        <span className={sm.badgeClass}>{sm.label}</span>
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      {p.image ? (
+                        <img
+                          src={p.image}
+                          alt={p.name}
+                          referrerPolicy="no-referrer"
+                          className="h-10 w-10 rounded-[10px] object-contain bg-white p-0.5 border border-[var(--border)] shrink-0"
+                        />
+                      ) : (
+                        <span className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] bg-[var(--surface-alt)] border border-[var(--border)] text-[var(--muted)] shrink-0">
+                          <Icon name="products" size={16} />
+                        </span>
+                      )}
+                      <div className="min-w-0 space-y-1">
+                        <div className="font-bold text-[13.5px] text-[var(--ink)] truncate">
+                          {p.name}
+                        </div>
+                        <div className="text-[11.5px] text-[var(--muted)] flex items-center gap-1.5 flex-wrap">
+                          <span className="font-mono-num" dir="ltr">SKU: {p.sku}</span>
+                          <span>·</span>
+                          <span>متبقي {fmtNum(p.stock)} قطع</span>
+                        </div>
+                        <div>
+                          <span className={sm.badgeClass}>{sm.label}</span>
+                        </div>
                       </div>
                     </div>
 

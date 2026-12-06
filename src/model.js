@@ -347,10 +347,40 @@ function createModel(q, cipher = null, opts = {}) {
     return { couriers, totals: { collected: sum('collected'), pending: sum('pending'), fees: sum('fees'), net: sum('net') } };
   }
 
+  /** إرفاق صور المنتجات الحقيقية (من order_items أو من جدول products) على قائمة الطلبات */
+  const orderItemsWithImgStmt = () => q(`SELECT oi.product_id, oi.name, oi.qty, oi.price,
+      COALESCE(NULLIF(oi.image, ''), NULLIF(p.image, ''), '') AS image
+    FROM order_items oi
+    LEFT JOIN products p ON p.id = oi.product_id
+    WHERE oi.order_id = ?
+    ORDER BY oi.id ASC`);
+
+  function attachOrderImages(orders) {
+    if (!Array.isArray(orders) || !orders.length) return orders || [];
+    const stmt = orderItemsWithImgStmt();
+    return orders.map((o) => {
+      if (!o || !o.id) return o;
+      const rows = stmt.all(o.id);
+      const itemImages = rows.slice(0, 6).map((r) => ({
+        productId: r.product_id || null,
+        name: r.name || '',
+        qty: Number(r.qty || 1),
+        price: Number(r.price || 0),
+        image: r.image || ''
+      }));
+      const firstImg = itemImages.find((it) => it.image)?.image || '';
+      return {
+        ...o,
+        itemImage: firstImg,
+        itemImages
+      };
+    });
+  }
+
   return {
     enc, dec, phoneHash, normalizePhoneForIndex,
     enforcePlanExpiry, upsertCustomerForOrder,
-    productOf, orderOf, customerOf, meOf, settingsOf, counts, planOf,
+    productOf, orderOf, attachOrderImages, customerOf, meOf, settingsOf, counts, planOf,
     paymentOf, paymentsOf, couponOf, notificationOf, auditOf,
     meta, productsOf, codBalances
   };

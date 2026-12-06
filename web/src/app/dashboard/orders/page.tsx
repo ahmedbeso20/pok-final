@@ -535,7 +535,7 @@ export default function OrdersPage() {
 
         {/* 9-Column Orders Table */}
         <div className="overflow-x-auto">
-          <table className="of-table">
+          <table className="of-table [&_th]:!px-2 [&_td]:!px-2">
             <thead>
               <tr>
                 <th>رقم الطلب</th>
@@ -570,24 +570,50 @@ export default function OrdersPage() {
                       <td>
                         <MarketChip market={o.market} />
                       </td>
-                      <td className="min-w-[200px] max-w-[260px]">
-                        <div className="font-bold text-[var(--ink)]">{o.customer}</div>
-                        {o.phone && (
-                          <div className="text-[11.5px] font-mono-num text-[var(--muted)]" dir="ltr">
-                            {o.phone}
+                      <td className="w-[205px] max-w-[205px]">
+                        <div className="flex items-center gap-2">
+                          <div className="relative shrink-0">
+                            {o.itemImage ? (
+                              <img
+                                src={o.itemImage}
+                                alt={o.items || o.customer}
+                                referrerPolicy="no-referrer"
+                                className="h-10 w-10 rounded-[10px] object-contain bg-white p-0.5 border border-[var(--border)] shadow-[0_1px_2px_rgba(11,29,51,0.08)]"
+                              />
+                            ) : (
+                              <span className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] bg-[var(--surface-alt)] border border-[var(--border)] text-[var(--muted)]">
+                                <Icon name="products" size={16} />
+                              </span>
+                            )}
+                            {o.itemImages && o.itemImages.length > 1 && (
+                              <span
+                                dir="ltr"
+                                className="absolute -bottom-1 -left-1 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#07172C] px-1 text-[9.5px] font-extrabold text-[#38BDF8] border border-white"
+                              >
+                                +{o.itemImages.length - 1}
+                              </span>
+                            )}
                           </div>
-                        )}
-                        {o.items && (
-                          <div className="text-[11.5px] text-[var(--muted)] truncate mt-0.5" title={o.items}>
-                            {o.items}
+                          <div className="min-w-0">
+                            <div className="font-bold text-[var(--ink)] truncate">{o.customer}</div>
+                            {o.phone && (
+                              <div className="text-[11.5px] font-mono-num text-[var(--muted)]" dir="ltr">
+                                {o.phone}
+                              </div>
+                            )}
+                            {o.items && (
+                              <div className="text-[11.5px] text-[var(--muted)] truncate mt-0.5" title={o.items}>
+                                {o.items}
+                              </div>
+                            )}
+                            {awbCode && (
+                              <div className="text-[11px] font-mono-num text-[var(--primary)] mt-0.5" dir="ltr">
+                                AWB: {awbCode}
+                                {o.courierStatus ? ` (${o.courierStatus})` : ''}
+                              </div>
+                            )}
                           </div>
-                        )}
-                        {awbCode && (
-                          <div className="text-[11px] font-mono-num text-[var(--primary)] mt-0.5" dir="ltr">
-                            AWB: {awbCode}
-                            {o.courierStatus ? ` (${o.courierStatus})` : ''}
-                          </div>
-                        )}
+                        </div>
                       </td>
                       <td className="text-[var(--ink-secondary)] font-semibold whitespace-nowrap">{o.gov}</td>
                       <td className="whitespace-nowrap">

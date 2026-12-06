@@ -5538,3 +5538,147 @@ tr.pnl-losing-row td {
   }
 }
 
+/* --- 7. Real Marketplace Product Photos (Products, Orders, Dashboard & Approvals) --- */
+.prod-thumb {
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
+  background: #FFFFFF;
+  border: 1px solid var(--bd);
+  padding: 2px;
+  box-shadow: 0 1px 3px rgba(11, 29, 51, 0.08);
+  flex-shrink: 0;
+  display: inline-grid;
+  place-items: center;
+  color: var(--pr);
+  overflow: hidden;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.prod-thumb.is-empty {
+  background: var(--bg-sub);
+  padding: 0;
+  box-shadow: none;
+}
+
+.prod-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  border-radius: 8px;
+  background: #FFFFFF;
+}
+
+.prod-thumb:hover {
+  border-color: color-mix(in srgb, var(--pr) 42%, var(--bd));
+  box-shadow: 0 4px 12px -4px rgba(11, 87, 164, 0.22);
+}
+
+.prod-table-compact .prod-thumb {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  border-radius: 10px;
+}
+
+.ord-thumb-wrap {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.ord-thumb-wrap .prod-thumb {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  border-radius: 10px;
+}
+
+.ord-thumb-wrap.is-sm .prod-thumb {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  border-radius: 9px;
+}
+
+.ord-thumb-more {
+  position: absolute;
+  bottom: -4px;
+  inset-inline-end: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 99px;
+  background: #07172C;
+  color: #38BDF8;
+  border: 1.5px solid #FFFFFF;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ord-cust-wrap {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  max-width: 235px;
+}
+
+.ord-cust-wrap .ord-cust-cell {
+  min-width: 0;
+  max-width: 182px;
+}
+
+.ord-item-with-thumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 220px;
+}
+
+.ord-item-with-thumb > span,
+.ord-item-with-thumb > small {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mkt-img-fetch-bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px dashed var(--bd-strong);
+}
+
+.mkt-img-fetch-bar input {
+  margin: 0;
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+}
+
+.dash-recent-card .table-wrap th,
+.dash-recent-card .table-wrap td {
+  padding: 8px 6px;
+  font-size: 12.5px;
+}
+
+.dash-recent-card .ord-item-with-thumb {
+  gap: 6px;
+  max-width: 148px;
+}
+
+.dash-recent-card .badge {
+  font-size: 11px;
+  padding: 3px 7px;
+}
